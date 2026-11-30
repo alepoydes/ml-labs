@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from coursekit.common import CourseError, digest, write_json
+from coursekit.common import CourseError, digest, fingerprint, write_json
 from coursekit.labs.visual_queries import (
     adaptation_view,
     evaluate_solution,
@@ -267,7 +267,7 @@ def test_browser_names_follow_schedule_without_changing_identities(queries):
     )
 
 
-def test_cli_archive_check_retains_predictions_and_adaptation(
+def test_cli_evaluation_and_archive_check_with_locked_resources(
     queries, tmp_path, monkeypatch, capsys
 ):
     from coursekit import resources, submissions
@@ -303,6 +303,28 @@ def test_cli_archive_check_retains_predictions_and_adaptation(
     run(solution, data, "fixture", 0, run_dir=project / "training")
     archive = submissions.pack(solution, project / "dist")
     monkeypatch.chdir(project)
+
+    # Windows denies reads of the update lock while the CLI owns it.
+    original_open = Path.open
+
+    def open_file(path, *args, **kwargs):
+        if path == data / ".update.lock":
+            raise PermissionError(path)
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_file)
+    monkeypatch.setattr("sys.argv", ["coursekit", "evaluate", str(solution)])
+    main()
+    result = json.loads(
+        (project / "runs/visual_queries/template/evaluate.json").read_text()
+    )
+    assert result["correct"] == 2 and result["questions"] == 5
+    record, _ = read_record(result["recording"])
+    assert {run["data_hash"] for run in record["runs"]} == {
+        fingerprint({entry["path"]: entry["sha256"] for entry in entries})
+    }
+    capsys.readouterr()
+
     previous = None
     for _ in range(2):
         monkeypatch.setattr("sys.argv", ["coursekit", "check", str(archive)])

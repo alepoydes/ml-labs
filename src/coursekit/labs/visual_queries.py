@@ -72,9 +72,7 @@ def validate_answers(answers, count, vocab_size):
 
 
 def data_fingerprint(root):
-    return fingerprint(
-        {k: v for k, v in file_hashes(Path(root)).items() if not k.startswith(".")}
-    )
+    return fingerprint(file_hashes(Path(root), skip_root_dotfiles=True))
 
 
 def evaluate(

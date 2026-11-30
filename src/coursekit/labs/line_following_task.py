@@ -15,9 +15,7 @@ def benchmark(data: Path, split="validation"):
 
 
 def data_fingerprint(data: Path) -> str:
-    return fingerprint(
-        {k: v for k, v in file_hashes(data).items() if not k.startswith(".")}
-    )
+    return fingerprint(file_hashes(data, skip_root_dotfiles=True))
 
 
 def evaluate(

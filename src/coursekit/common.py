@@ -55,11 +55,15 @@ def safe_path(name: str) -> Path:
     return Path(*parts)
 
 
-def file_hashes(root: Path) -> dict:
+def file_hashes(root: Path, *, skip_root_dotfiles: bool = False) -> dict:
+    """Hash file contents, optionally excluding paths under dot-prefixed root entries."""
     result = {}
     for path in sorted(root.rglob("*")):
         if path.is_symlink():
             raise CourseError(f"Symbolic link is not allowed: {path}")
+        name = path.relative_to(root).as_posix()
+        if skip_root_dotfiles and name.startswith("."):
+            continue
         if path.is_file():
-            result[path.relative_to(root).as_posix()] = digest(path)
+            result[name] = digest(path)
     return result

@@ -42,6 +42,8 @@ Images are stored once in lossless PNG sheets. Labels use CSV with the PNG filen
 and one-based row/column. Hands use CSV with hand/card numbers and PNG coordinates,
 all one-based; values are not duplicated. Other numeric arrays use compressed NPZ with pickling
 disabled. Preserve zero-based image indices and label alignment when loading sheets.
+Exclude dataset bookkeeping before opening files for hashing. Exercise evaluation
+with an unreadable update lock and preserve existing recording fingerprints.
 Open `data/blindjack/index.html` to explore examples and play validation hands offline.
 Run `uv run --locked pytest` for public package tests.
 Keep routine workflow checks short: use minimal synthetic episodes instead of
