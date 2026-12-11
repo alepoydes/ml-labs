@@ -7,10 +7,10 @@ Your goal is to maximize the **mean final cash balance on unseen episodes**.
 You can use the next-step log return as a training target or train signals more
 directly for the trading objective.
 
-You supply the training procedure, the fitted model and the code that updates
-its signals as prices arrive. The course supplies the historical data, broker,
-evaluation and episode viewer. Submit one checked ZIP containing your code,
-configuration and trained parameters.
+Build and train your own strategy, then compare it with the supplied baseline
+on the validation episodes. The course supplies the historical data, broker,
+evaluation and episode viewer. Submit one checked ZIP containing your training
+code, streaming strategy, configuration and trained parameters.
 
 ## Trading rules
 
@@ -35,9 +35,10 @@ The broker handles position sizing, commissions and settlement.
   one selects a short position, which gains when the price falls.
 - **Holding or switching.** The broker holds at most one currency. On entry the
   position's nominal value equals the account equity after trading fees. Equity
-  is cash plus the signed quantity held times its current price. Repeating the
-  same currency and direction keeps the existing quantity, even if the signal
-  magnitude changes.
+  is cash plus the signed quantity held times its current price. When you
+  sell short, the proceeds are credited to cash and the quantity held is
+  negative. Repeating the same currency and direction keeps the existing
+  quantity, even if the signal magnitude changes.
 - **Fees.** Every purchase or sale costs **0.035%** of its nominal value.
   Switching currencies or reversing direction pays a fee on each leg. Holding
   costs zero. For example, going long at price 1 buys `1 / 1.00035` units with
@@ -76,13 +77,19 @@ On Windows use the matching `.cmd` launchers, for example
 ./step_1_new_solution synthetic_trading my-strategy --template baseline
 ```
 
-The first command prepares and verifies the price data. If the instructor
-supplied `synthetic-trading-data.zip` directly, add `--archive` followed by
-its path to that command, as in the [local archive example](../../README.md#course-updates-and-ownership).
-The second command creates `work/synthetic_trading/my-strategy/`. Run it once
-per variant. Choose
-`--template starter` for a minimal example that saves six zeros, reloads them
-and stays in cash. The baseline demonstrates learning and streaming prediction.
+The first command downloads and verifies the price data (about 158 MiB). A
+successful run prints `Resources ready` and the path to `data/synthetic_trading/`.
+If the download is unavailable, obtain `synthetic-trading-data.zip` from your
+instructor. Put it in the project directory and run the following command
+in place of the first command above.
+
+```sh
+./step_0_update_resources synthetic_trading --archive synthetic-trading-data.zip
+```
+
+Step 1 creates `work/synthetic_trading/my-strategy/`. Run it once per variant.
+Use `--template starter` for a minimal example that stays in cash. Use the
+baseline shown above to start from a fitted forecasting method.
 
 ## Data
 
@@ -128,6 +135,10 @@ print(prices.shape)  # (2048, 1601, 6)
 
 The course loader also validates the schema and initial prices. Keep examples
 from different episodes separate when building windows or splitting training data.
+Compute each decision's input features from prices through that decision's quote.
+Fit any preprocessing parameters on the training split, then save them with
+the model. During evaluation the only episode inputs are the arrays supplied
+to `predict_next`.
 
 ## Implement a solution
 
@@ -141,6 +152,13 @@ offline training to the streaming evaluator:
 | `solution.py` | Implement `Solution(artifact_dir, config, seed, *, device)`. Load the fitted parameters from `artifact_dir` and implement the two methods below. |
 | `lib/` | Put optional shared helpers here, for example a feature calculation used in both training and prediction. |
 | `submission.toml` | Keep the lab and API version from the template and complete the [AI-use declaration](../../docs/ai-use.md). |
+
+In `train.py`, use the supplied `data_dir` for prices and `output_dir` for
+saved files. The ordinary training command passes `device="cpu"`, `stage="all"`
+and `inputs=None`. A strategy with one training stage can keep the
+baseline's function signature and leave `inputs`, `stage` and `report` unused.
+In `solution.py`, resolve all model paths from `artifact_dir`. The instructor
+environment supplies the submitted files and the documented price stream.
 
 The constructor loads the trained model once per instance. The runner then
 calls the following methods in order. `B` is the number of episodes advancing
@@ -177,8 +195,7 @@ for the whole submission is 30 minutes.
 
 ## Train, evaluate and submit
 
-Run the supplied baseline once to see the result that your changes will be
-compared with. Then edit, retrain and evaluate your own strategy.
+Train and evaluate the unchanged baseline once to establish a reference.
 
 ```sh
 ./step_2_train work/synthetic_trading/my-strategy
@@ -194,6 +211,12 @@ reports the one-based episode number, status, decisions taken, final cash,
 fees, turnover (total nominal value traded) and forced closures.
 `evaluate.cases.json` also records whether the run completed. The next
 evaluation replaces these files, so copy the results you want to compare.
+
+Next, develop your strategy in the working copy. A first experiment is to
+change `window` in `config.toml` and rerun steps 2 and 3. Compare mean final cash,
+fees and forced closures before changing the features or model. Lower prediction
+error alone does not establish a trading improvement because the broker charges
+for trades and can close a position.
 
 For a quick check on **one episode** after training, use the same broker from
 Python. `prices[:1]` below retains the batch dimension.
@@ -216,17 +239,27 @@ completed training run:
 ./step_4_pack work/synthetic_trading/my-strategy
 ```
 
-Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
-argument. Quote the path if it contains spaces. The check extracts that ZIP,
-evaluates it on public validation and writes the corresponding `check.json`
-and `check.cases.*` files. Submit **that checked ZIP** from `dist/` through
-the channel specified by your instructor. See the [submission format](../../docs/submissions.md).
+Step 4 prints the ZIP path followed by its size in parentheses. Copy only
+the path through `.zip` and substitute it for `dist/YOUR-ARCHIVE.zip` below.
+
+```sh
+./step_5_check_submission "dist/YOUR-ARCHIVE.zip"
+```
+
+The check evaluates a fresh extraction on public validation and writes
+`check.json` and `check.cases.*` in the same results directory as step 3.
+If you edit the code or configuration after training, rerun steps 2 through 5.
+Submit **that checked ZIP** from `dist/` through the channel specified by your
+instructor. See the [submission format](../../docs/submissions.md).
 
 ## Inspect a public episode
 
 ```sh
 ./view_lab synthetic_trading --solution work/synthetic_trading/my-strategy
 ```
+
+On Windows use `.\view_lab.cmd` with the same arguments. Before training, you
+can omit `--solution` and preview the prices.
 
 Select **Load prices** to preview the first validation episode, even before
 training. You can then change **Validation episode** to the number you want

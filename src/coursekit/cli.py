@@ -1,8 +1,10 @@
 import argparse
 import csv
 import json
+import os
 import tempfile
 from pathlib import Path
+from urllib.error import URLError
 
 from filelock import FileLock, Timeout
 
@@ -74,7 +76,22 @@ def main():
                     raise CourseError("The supplied archive does not match the manifest.")
                 local = spec | {"archive": entry | {"url": archive.as_uri()}}
                 resources.sync(data, local)
-            resources.sync(data, spec)
+            try:
+                resources.sync(data, spec)
+            except (URLError, TimeoutError) as exc:
+                message = f"Cannot download the {args.lab} dataset ({exc})."
+                if "archive" in spec:
+                    name = spec["archive"]["url"].rsplit("/", 1)[-1]
+                    launcher = (
+                        r".\step_0_update_resources.cmd"
+                        if os.name == "nt"
+                        else "./step_0_update_resources"
+                    )
+                    message += (
+                        f" Ask your instructor for {name}. With the ZIP in the project "
+                        f'directory, run {launcher} {args.lab} --archive "{name}".'
+                    )
+                raise CourseError(message) from exc
             return
         if args.step == "new":
             print(training.new_solution(root, args.lab, args.template, args.variant))
