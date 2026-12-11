@@ -54,7 +54,7 @@ run_dir = project / "runs" / lab / variant
 data_dir = project / "data" / lab
 seed = 0
 
-# Run explicitly when you want to train, after step_0_update_resources:
+# Run explicitly after preparing the dataset for the selected lab:
 # train_local(solution_dir, project, seed)
 
 history, saved = load_training(solution_dir, run_dir)

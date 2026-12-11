@@ -71,8 +71,9 @@ def _target(root: Path, name: str) -> Path:
 def ready(root: Path, spec: dict) -> str:
     marker = root / ".ready.json"
     expected = resource_fingerprint(spec)
+    hint = "Run the data preparation command in your lab statement."
     if not marker.exists() or json.loads(marker.read_text()).get("manifest") != expected:
-        raise CourseError("Resources are incomplete; run step_0_update_resources.")
+        raise CourseError(f"Resources are incomplete. {hint}")
     for entry in spec["files"]:
         path = _target(root, entry["path"])
         if (
@@ -80,9 +81,7 @@ def ready(root: Path, spec: dict) -> str:
             or path.stat().st_size != entry["size"]
             or digest(path) != entry["sha256"]
         ):
-            raise CourseError(
-                f"Resource changed: {entry['path']}; run step_0_update_resources."
-            )
+            raise CourseError(f"Resource changed: {entry['path']}. {hint}")
     return expected
 
 

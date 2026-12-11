@@ -1,8 +1,7 @@
 # Machine learning course
 
-This course develops machine-learning methods through complete working solutions.
-Four labs are available, with [a further topic](docs/planned-labs.md) planned.
-Choose the lab assigned by your instructor:
+Open the statement for the assignment your instructor gave you. It includes
+the command to prepare that assignment's data and the steps for submitting your solution.
 
 | Lab | Task and API | Inspect before training |
 | --- | --- | --- |
@@ -33,9 +32,8 @@ then copy one template. Here is a complete example for the trading lab:
 ./step_3_evaluate work/synthetic_trading/my-strategy
 ```
 
-For another lab, use its identifier (`blindjack`, `line_following` or
-`visual_queries`) in the first two commands and the working path printed by
-step 1 in the remaining commands. Each lab offers a minimal `starter` and
+For another assignment, use the commands in its statement. Step 1 prints the
+path to your working copy. Each lab offers a minimal `starter` and
 a working reference called `baseline`. Blindjack's baseline learns image values
 with an MLP, Visual Queries combines a CNN and an MLP to answer image questions,
 and Synthetic Trading fits a linear market forecast. Line Following supplies a hand-tuned controller whose
@@ -72,11 +70,11 @@ execution without Docker or Podman. Instructor grading applies separate
 
 ## Inspect data and behaviour
 
+Use the viewer command in the table for your assignment. To open a particular
+working copy, pass its directory with `--solution`. For the trading example:
+
 ```sh
-./view_lab blindjack
-./view_lab line_following --solution work/line_following/my-controller
-./view_lab visual_queries
-./view_lab synthetic_trading
+./view_lab synthetic_trading --solution work/synthetic_trading/my-strategy
 ```
 
 Blindjack provides manual play, solution inspection and human/model comparison.
@@ -133,8 +131,9 @@ git pull --ff-only
 ./step_0_update_resources synthetic_trading
 ```
 
-Use your assigned lab's identifier in the second command. Omit it to prepare
-every lab. `git pull` updates the course code and manifests. The resource
+The second command updates only the trading dataset. Use the identifier from
+your lab statement when updating your own assignment. `git pull` updates the
+course code and manifests. The resource
 updater verifies SHA-256 hashes, replaces changed resources and removes
 obsolete course-managed files. If interrupted, rerun it before training.
 

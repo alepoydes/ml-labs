@@ -1,7 +1,7 @@
 # Visual Queries data format
 
 This reference describes the files prepared under `data/visual_queries/` by
-`step_0_update_resources`. It complements the [task statement](README.md).
+`./step_0_update_resources visual_queries`. It complements the [task statement](README.md).
 Resource format 2 stores images in lossless PNG sheets and questions and answers
 in UTF-8 CSV tables with headers and standard quoting.
 

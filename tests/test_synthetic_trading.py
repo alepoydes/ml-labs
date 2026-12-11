@@ -150,7 +150,16 @@ def test_archive_workflow_on_two_price_paths(tmp_path, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["coursekit", *args])
         cli.main()
 
+    # Preparing this assignment must work even when another dataset is unavailable.
+    other_lab = tmp_path / "labs/blindjack"
+    other_lab.mkdir()
+    (other_lab / "resources.toml").write_text("schema_version = 1\n")
+    with pytest.raises(SystemExit) as missing_lab:
+        cli_step("update")
+    assert missing_lab.value.code == 2
+    assert not (tmp_path / "data").exists()
     cli_step("update", "synthetic_trading", "--archive", str(archive))
+    assert not (tmp_path / "data/blindjack").exists()
     resources.ready(tmp_path / "data/synthetic_trading", resources.manifest(spec))
     for template in ("starter", "baseline"):
         cli_step("new", "synthetic_trading", "--template", template)

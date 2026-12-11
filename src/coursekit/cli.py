@@ -8,7 +8,7 @@ from filelock import FileLock, Timeout
 
 from coursekit import resources, submissions, training
 from coursekit.common import CourseError, digest, read_toml, write_json
-from coursekit.labs import get_lab
+from coursekit.labs import MODULES, get_lab
 
 
 def main():
@@ -16,8 +16,8 @@ def main():
         description="Course solution workflow (paths relative to this project)."
     )
     commands = parser.add_subparsers(dest="step", required=True)
-    update = commands.add_parser("update")
-    update.add_argument("lab", nargs="?")
+    update = commands.add_parser("update", help="Prepare the data for your assigned lab.")
+    update.add_argument("lab", choices=MODULES, help="Lab identifier from the assignment.")
     update.add_argument(
         "--archive",
         type=Path,
@@ -59,33 +59,22 @@ def main():
     root = Path.cwd()
     try:
         if args.step == "update":
-            paths = sorted((root / "labs").glob("*/resources.toml"))
-            if args.lab is not None:
-                from coursekit.labs import require_lab
-
-                require_lab(args.lab)
-                paths = [root / "labs" / args.lab / "resources.toml"]
-            if args.archive is not None and args.lab is None:
-                raise CourseError("Specify a lab when providing an archive.")
-            for path in paths:
-                data = root / "data" / path.parent.name
-                spec = resources.manifest(path)
-                if args.archive is not None:
-                    if "archive" not in spec:
-                        raise CourseError("This lab does not use a resource archive.")
-                    archive = args.archive.resolve()
-                    entry = spec["archive"]
-                    if (
-                        not archive.is_file()
-                        or archive.stat().st_size != entry["size"]
-                        or digest(archive) != entry["sha256"]
-                    ):
-                        raise CourseError(
-                            "The supplied archive does not match the manifest."
-                        )
-                    local = spec | {"archive": entry | {"url": archive.as_uri()}}
-                    resources.sync(data, local)
-                resources.sync(data, spec)
+            data = root / "data" / args.lab
+            spec = resources.manifest(root / "labs" / args.lab / "resources.toml")
+            if args.archive is not None:
+                if "archive" not in spec:
+                    raise CourseError("This lab does not use a resource archive.")
+                archive = args.archive.resolve()
+                entry = spec["archive"]
+                if (
+                    not archive.is_file()
+                    or archive.stat().st_size != entry["size"]
+                    or digest(archive) != entry["sha256"]
+                ):
+                    raise CourseError("The supplied archive does not match the manifest.")
+                local = spec | {"archive": entry | {"url": archive.as_uri()}}
+                resources.sync(data, local)
+            resources.sync(data, spec)
             return
         if args.step == "new":
             print(training.new_solution(root, args.lab, args.template, args.variant))
