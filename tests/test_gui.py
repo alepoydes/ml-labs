@@ -1633,3 +1633,115 @@ def test_robot_builtin_identity_working_copy_and_restored_selection(
                 assert task.wait(10000)
         window.close()
         app.processEvents()
+
+
+def test_market_replay_jumps_to_fills_and_keeps_model_snapshots(app, tmp_path):
+    from coursekit import resources
+    from coursekit.common import digest
+    from coursekit.gui.__main__ import Window
+    from coursekit.gui.synthetic_trading import MarketPage
+    from coursekit.labs.synthetic_trading import FEE, STEPS, WARMUP
+
+    lab = tmp_path / "labs/synthetic_trading"
+    lab.mkdir(parents=True)
+    prices = np.ones((1, WARMUP + STEPS + 1, 6))
+    prices[:, WARMUP + 3 :, 0] = 1.2
+    path = lab / "validation.npz"
+    np.savez_compressed(path, prices=prices)
+    manifest = lab / "resources.toml"
+    manifest.write_text(
+        'schema_version = 1\nrevision = "gui-test"\n[[files]]\n'
+        'path = "validation.npz"\nsource = "validation.npz"\n'
+        f'sha256 = "{digest(path)}"\nsize = {path.stat().st_size}\n'
+    )
+    resources.sync(tmp_path / "data/synthetic_trading", resources.manifest(manifest))
+    solution = tmp_path / "strategy"
+    solution.mkdir()
+    (solution / "config.toml").write_text("")
+    (solution / "solution.py").write_text(
+        """
+import numpy as np
+
+class Solution:
+    def __init__(self, path, config, seed):
+        self.counter = np.zeros(1)
+
+    def reset(self):
+        self.counter[:] = -1
+
+    def predict_next(self, new_prices):
+        self.counter += 1
+        signal = np.zeros((1, 6))
+        step = int(self.counter[0])
+        if step <= 3:
+            signal[0, 0] = -1 if step >= 2 else step + 1
+        else:
+            signal[0, 4] = 1
+        return signal
+
+    def debug(self, index=0):
+        assert type(index) is int and index == 0
+        return {"counter": self.counter, "comment": "I'm running low on Sleep."}
+"""
+    )
+    page = MarketPage(tmp_path, "cpu")
+    window = Window(page, "synthetic_trading")
+    window.resize(780, 600)
+    window.show()
+    try:
+        page.chooser.path.setText(str(solution))
+        page.run_button.click()
+        wait_for(app, lambda: page.job is None)
+        assert page.frames, page.message.text()
+        assert [page.frames[i].quote for i in page.trades] == [
+            400,
+            402,
+            403,
+            404,
+            1600,
+        ]
+        assert "buying Compute" in page.account.text()
+        assert "running low on Sleep" in page.comment.text()
+        page.show_debug.click()
+        assert "counter = [0.]" in page.debug_values.toPlainText()
+        page.playback.next.click()
+        assert page.playback.label.text() == "Quote 401"
+        assert not page.fills.text()
+        page.next_trade.click()
+        assert page.playback.label.text() == "Quote 402"
+        assert "short on Compute" in page.account.text()
+        reversal = page.frames[page.playback.slider.value()]
+        assert len(reversal.fills) == 2
+        assert reversal.fills[0].fee == pytest.approx(FEE / (1 + FEE))
+        assert sum(leg.fee for leg in reversal.fills) == pytest.approx(
+            reversal.fees - page.frames[1].fees
+        )
+        assert page.fills.text().count("Sell") == 2
+        page.next_trade.click()
+        assert page.playback.label.text() == "Quote 403"
+        assert "Forced close" in page.account.text()
+        assert not page.comment.text()
+        page.playback.next.click()
+        assert page.playback.label.text() == "Quote 403"
+        assert "Margin pause" in page.account.text()
+        page.next_trade.click()
+        assert "buying Time" in page.account.text()
+        page.next_trade.click()
+        assert page.playback.label.text() == "Quote 1600"
+        assert not page.next_trade.isEnabled()
+        page.previous_trade.click()
+        page.previous_trade.click()
+        page.previous_trade.click()
+        page.previous_trade.click()
+        assert "counter = [0.]" in page.debug_values.toPlainText()
+        assert not page.previous_trade.isEnabled()
+        page.collect_debug.setChecked(False)
+        page.run_button.click()
+        wait_for(app, lambda: page.job is None)
+        assert page.trades and all(not row.debug for row in page.frames)
+    finally:
+        if page.job is not None:
+            page.stop()
+            wait_for(app, lambda: page.job is None)
+        window.close()
+        app.processEvents()

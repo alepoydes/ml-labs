@@ -1,7 +1,8 @@
 # Easy Money or Death by Overfitting
 
-Train a model to trade six synthetic currencies from historical prices. All
-prices are quoted in the same unit of cash. At each step your model produces
+Train a model to trade six synthetic currencies from historical prices. In column
+order they are **Compute, Attention, Will, Credit, Time, and Sleep**. All prices
+are quoted in cash, displayed as **Patience** in the episode viewer. At each step your model produces
 six signals, one per currency. The sign gives the direction of a trade and
 the magnitude gives its priority. You can, for example, train the model to
 predict next-step log returns and use those predictions as signals.
@@ -131,7 +132,29 @@ trained artifacts and learning code.
 ```
 
 Choose a validation episode and select **Load prices** to see its price
-series. Select **Record episode** to run a trained strategy once. Use the
-playback slider to inspect the six observed prices, signals, the resulting
-position, fees paid and equity at a selected quote. Closed positions and
-bankruptcy are marked on the equity plot. Seeking uses the recorded run.
+series. Select **Record episode** to run a trained strategy once. The arrows
+beside **Play recording** step through every frame. **Previous trade** and
+**Next trade** jump between trades executed by the broker. A switch or reversal
+has one frame with both trades and their individual fees. Liquidation and final
+settlement appear on the equity plot. At each frame you can inspect prices,
+signals, position, equity and fees paid. Seeking uses the recorded run.
+
+Open **Model diagnostics** to inspect fields exported by the optional
+`debug(index=0)` method on your solution. The viewer calls it after each
+prediction and captures the fields for that decision. Return short text,
+finite scalars, or small numeric vectors or matrices. Keep the payload within
+16 KiB per decision and keep the method free of changes to model state. A text
+field named `comment` also appears below the playback controls.
+
+```python
+def debug(self, index=0):
+    return {
+        "comment": "I'm running low on Sleep.",
+        "mean_log_return": self.features[index] / 1000,
+    }
+```
+
+In this example, `self.features` is the scaled input vector retained by the
+linear baseline in `predict_next`. **Capture debug() on the next run** controls
+collection in the viewer. Routine evaluation uses the signals returned by
+`predict_next`.

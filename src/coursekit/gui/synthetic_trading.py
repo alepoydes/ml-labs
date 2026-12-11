@@ -1,23 +1,31 @@
 """Public market episode inspection, using calculated or recorded account frames."""
 
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 from threading import Event
 
+import numpy as np
 from filelock import FileLock
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from PySide6.QtCore import Slot
+from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
 from coursekit import resources
 from coursekit.gui.common import Job, Notice, SolutionPath, heading
+from coursekit.gui.market_run import CASH_NAME, CURRENCY_NAMES
 from coursekit.gui.market_run import run as record_run
 from coursekit.gui.playback import Playback
 from coursekit.labs.synthetic_trading import WARMUP, load_prices
@@ -32,6 +40,7 @@ class MarketPage(QWidget):
         self.job = None
         self.cancel = Event()
         self.frames = []
+        self.trades = []
         self.chooser = SolutionPath(project, LAB)
         self.episode = QSpinBox()
         self.episode.setRange(1, 1)
@@ -60,10 +69,57 @@ class MarketPage(QWidget):
         self.playback = Playback()
         self.playback.control.hide()
         self.playback.changed.connect(self.render)
-        self.quote, self.signals = QLabel(), QLabel()
-        self.quote.setWordWrap(True)
-        self.signals.setWordWrap(True)
-        self.signals.setMinimumHeight(44)
+        self.previous_trade = QPushButton("‹ Trade", enabled=False)
+        self.next_trade = QPushButton("Trade ›", enabled=False)
+        for button, label in (
+            (self.previous_trade, "Previous trade"),
+            (self.next_trade, "Next trade"),
+        ):
+            button.setAccessibleName(label)
+            button.setToolTip(label)
+        self.previous_trade.clicked.connect(lambda: self.jump_trade(-1))
+        self.next_trade.clicked.connect(lambda: self.jump_trade(1))
+        self.show_debug = QPushButton("Model diagnostics", checkable=True)
+        playback_row = QHBoxLayout()
+        playback_row.addWidget(self.playback, 1)
+        for widget in (self.previous_trade, self.next_trade, self.show_debug):
+            playback_row.addWidget(widget)
+
+        quotes = QGridLayout()
+        quotes.addWidget(QLabel("Prices"), 1, 0)
+        quotes.addWidget(QLabel("Signals"), 2, 0)
+        self.price_values, self.signal_values = [], []
+        for column, name in enumerate(CURRENCY_NAMES, start=1):
+            quotes.addWidget(QLabel(name), 0, column)
+            for row, values in ((1, self.price_values), (2, self.signal_values)):
+                value = QLabel("—")
+                quotes.addWidget(value, row, column)
+                values.append(value)
+            quotes.setColumnStretch(column, 1)
+
+        self.account, self.fills, self.comment = (QLabel() for _ in range(3))
+        for label in (self.account, self.fills, self.comment):
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            label.setMinimumHeight(label.fontMetrics().lineSpacing())
+        self.fills.hide()
+        self.comment.hide()
+        self.debug_values = QPlainTextEdit(readOnly=True)
+        self.debug_values.setPlaceholderText("No debug fields at this frame.")
+        self.collect_debug = QCheckBox("Capture debug() on the next run", checked=True)
+        debug_panel = QWidget()
+        debug_layout = QVBoxLayout(debug_panel)
+        debug_layout.setContentsMargins(0, 0, 0, 0)
+        debug_layout.addWidget(self.collect_debug)
+        debug_layout.addWidget(self.debug_values, 1)
+        charts = QSplitter()
+        charts.addWidget(self.canvas)
+        charts.addWidget(debug_panel)
+        charts.setStretchFactor(0, 1)
+        charts.setStretchFactor(1, 0)
+        debug_panel.hide()
+        self.show_debug.toggled.connect(debug_panel.setVisible)
+
         self.message = Notice()
         layout = QVBoxLayout(self)
         layout.addWidget(
@@ -73,10 +129,11 @@ class MarketPage(QWidget):
             )
         )
         layout.addLayout(controls)
-        layout.addWidget(self.canvas, 1)
-        layout.addWidget(self.playback)
-        layout.addWidget(self.quote)
-        layout.addWidget(self.signals)
+        layout.addWidget(charts, 1)
+        layout.addLayout(playback_row)
+        layout.addLayout(quotes)
+        for label in (self.account, self.fills, self.comment):
+            layout.addWidget(label)
         layout.addWidget(self.message)
 
     def preview_prices(self):
@@ -102,6 +159,7 @@ class MarketPage(QWidget):
         self.stop_button.setEnabled(True)
         self.message.setText("Reading public validation data…")
         device, project = self.device, self.project
+        diagnostics = self.collect_debug.isChecked()
 
         def run():
             spec = resources.manifest(project / "labs" / LAB / "resources.toml")
@@ -114,7 +172,9 @@ class MarketPage(QWidget):
             frames = (
                 []
                 if solution is None
-                else record_run(solution, device, selected, self.cancel)
+                else record_run(
+                    solution, device, selected, self.cancel, diagnostics=diagnostics
+                )
             )
             return (
                 (len(prices), selected[0], frames, episode) if frames is not None else None
@@ -144,21 +204,47 @@ class MarketPage(QWidget):
             count, prices, frames, episode = job.value
             self.episode.setMaximum(count)
             self.prices, self.frames = prices, frames
+            self.trades = [index for index, frame in enumerate(frames) if frame.fills]
+            self.fills.setVisible(bool(self.trades))
+            self.comment.setVisible(
+                any(isinstance(frame.debug.get("comment"), str) for frame in frames)
+            )
             self.prices_plot.clear()
             self.equity_plot.clear()
             self.prices_plot.plot(prices, linewidth=0.9)
             self.prices_plot.axvline(WARMUP, color="grey", linestyle="--")
             self.prices_plot.set_ylabel("Price")
-            self.prices_plot.legend([f"Currency {i}" for i in range(1, 7)], ncols=3)
+            self.prices_plot.legend(CURRENCY_NAMES, ncols=3)
             self.equity_plot.set_ylabel("Equity")
             self.equity_plot.set_xlabel("Quote index")
             if frames:
                 self.equity_plot.plot(
-                    [row[0] for row in frames], [row[3] for row in frames]
+                    [frame.quote for frame in frames], [frame.equity for frame in frames]
                 )
-                for step, event, _, equity, *_ in frames:
-                    if event in {"margin close", "final close", "bankrupt"}:
-                        self.equity_plot.scatter(step, equity, color="tab:red", zorder=3)
+                for selected, color, size in (
+                    (
+                        [frames[i] for i in self.trades if frames[i].event == "decision"],
+                        "tab:blue",
+                        8,
+                    ),
+                    (
+                        [
+                            frame
+                            for frame in frames
+                            if frame.event in {"margin close", "final close", "bankrupt"}
+                        ],
+                        "tab:red",
+                        25,
+                    ),
+                ):
+                    if selected:
+                        self.equity_plot.scatter(
+                            [frame.quote for frame in selected],
+                            [frame.equity for frame in selected],
+                            color=color,
+                            s=size,
+                            zorder=3,
+                        )
             self.cursor = self.prices_plot.axvline(0, color="black", linewidth=1)
             self.equity_cursor = self.equity_plot.axvline(0, color="black", linewidth=1)
             self.playback.slider.setValue(0)
@@ -168,32 +254,82 @@ class MarketPage(QWidget):
         except Exception as exc:
             self.message.setText(str(exc))
 
+    def jump_trade(self, direction):
+        index = self.playback.slider.value()
+        previous = bisect_left(self.trades, index) - 1
+        following = bisect_right(self.trades, index)
+        target = previous if direction < 0 else following
+        if 0 <= target < len(self.trades):
+            self.playback.step(self.trades[target] - index)
+
     @Slot()
     def render(self):
         if not hasattr(self, "prices"):
             return
         index = self.playback.slider.value()
         frame = self.frames[index] if self.frames and index < len(self.frames) else None
-        step = frame[0] if frame else min(index, len(self.prices) - 1)
+        step = frame.quote if frame else min(index, len(self.prices) - 1)
+        self.previous_trade.setEnabled(bisect_left(self.trades, index) > 0)
+        self.next_trade.setEnabled(bisect_right(self.trades, index) < len(self.trades))
         for cursor in (self.cursor, self.equity_cursor):
             cursor.set_xdata([step, step])
         self.playback.label.setText(f"Quote {step}")
-        self.quote.setText(
-            f"Prices    {'  /  '.join(f'{v:.5f}' for v in self.prices[step])}"
+        for label, value in zip(self.price_values, self.prices[step], strict=True):
+            label.setText(f"{value:.5f}")
+        signals = (
+            frame.signals
+            if frame and frame.signals is not None
+            else (None,) * len(CURRENCY_NAMES)
         )
-        if frame:
-            _, event, signals, equity, currency, units, fees = frame
-            position = (
-                "cash"
-                if currency < 0
-                else f"{'long' if units > 0 else 'short'} currency {currency + 1}"
-            )
-            output = (
-                "  /  ".join(f"{v:+.6g}" for v in signals) if signals is not None else "—"
-            )
-            self.signals.setText(
-                f"{event.title()} · {position} · equity {equity:.5f} · fees paid {fees:.5f}\nSignals    {output}"
-            )
-        else:
-            self.signals.clear()
+        for label, value in zip(self.signal_values, signals, strict=True):
+            label.setText(f"{value:+.4g}" if value is not None else "—")
+        self.render_account(frame)
         self.canvas.draw_idle()
+
+    def render_account(self, frame):
+        status, fills, comment, debug = "", "", "", ""
+        if frame is not None:
+            if frame.event == "bankrupt":
+                phrase = "Bankrupt"
+            elif frame.event == "margin close":
+                phrase = f"Forced close · Back to {CASH_NAME}."
+            elif frame.event == "final close":
+                phrase = f"Final settlement · {CASH_NAME}"
+            elif frame.event == "margin cash":
+                phrase = f"Margin pause · Holding {CASH_NAME}."
+            elif frame.currency < 0:
+                phrase = f"I’m holding on to {CASH_NAME}."
+            else:
+                name = CURRENCY_NAMES[frame.currency]
+                if frame.fills:
+                    phrase = (
+                        f"I’m buying {name}."
+                        if frame.units > 0
+                        else f"I’m short on {name}."
+                    )
+                else:
+                    phrase = f"Holding {'long' if frame.units > 0 else 'short'} {name}."
+            status = (
+                f"{phrase}   ·   Equity {frame.equity:.5f}   ·   Fees paid {frame.fees:.5f}"
+            )
+            fills = "   /   ".join(
+                f"{'Buy' if leg.change > 0 else 'Sell'} {abs(leg.change):.6g} "
+                f"{CURRENCY_NAMES[leg.currency]} · fee {leg.fee:.6g}"
+                for leg in frame.fills
+            )
+            note = frame.debug.get("comment")
+            if isinstance(note, str) and note.strip():
+                comment = note.strip()
+            debug = "\n".join(
+                f"{name} = {np.array2string(value) if isinstance(value, np.ndarray) else value}"
+                for name, value in frame.debug.items()
+            )
+            if frame.debug_error:
+                debug = f"Could not capture debug() · {frame.debug_error}"
+        self.account.setText(status)
+        self.fills.setText(fills)
+        self.fills.setToolTip(fills)
+        self.comment.setText(f"Model · {comment.splitlines()[0]}" if comment else "")
+        self.comment.setToolTip(comment)
+        if debug != self.debug_values.toPlainText():
+            self.debug_values.setPlainText(debug)

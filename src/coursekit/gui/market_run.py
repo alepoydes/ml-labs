@@ -4,31 +4,111 @@ import multiprocessing
 import os
 import signal
 import traceback
+from dataclasses import dataclass
+
+import numpy as np
+
+from coursekit.common import CourseError
+from coursekit.inspection import debug_snapshot
+from coursekit.labs.synthetic_trading import FEE, WARMUP, play
+
+CURRENCY_NAMES = ("Compute", "Attention", "Will", "Credit", "Time", "Sleep")
+CASH_NAME = "Patience"
+DEBUG_BYTES = 16 * 1024
 
 
-def record(connection, path, device, prices):
+@dataclass(frozen=True)
+class Fill:
+    currency: int
+    change: float
+    fee: float
+
+
+@dataclass(frozen=True)
+class MarketFrame:
+    quote: int
+    event: str
+    signals: tuple[float, ...] | None
+    equity: float
+    currency: int
+    units: float
+    fees: float
+    fills: tuple[Fill, ...]
+    debug: dict
+    debug_error: str = ""
+
+
+def record_episode(solution, prices, *, diagnostics=True, warmup=WARMUP):
+    """Snapshot broker fills and optional model diagnostics for one local replay."""
+    frames = []
+    old_currency, old_units, forced_closes = -1, 0.0, 0
+
+    def capture(step, row, quote, signals, account, event):
+        nonlocal old_currency, old_units, forced_closes
+        fills = ()
+        before, after = (old_currency, old_units), (account.currency, account.units)
+        # A wiped-out position is an accounting event. Liquidation still executes
+        # a closing leg if the fee itself takes the account below zero.
+        if before != after and (
+            event != "bankrupt" or account.forced_closes > forced_closes
+        ):
+            fills = tuple(
+                Fill(currency, change, FEE * abs(change * float(quote[currency])))
+                for currency, change in ((old_currency, -old_units), after)
+                if currency >= 0
+            )
+        old_currency, old_units = after
+        forced_closes = account.forced_closes
+        values = tuple(signals.tolist()) if signals is not None else None
+        debug, error = {}, ""
+        if diagnostics and values is not None:
+            try:
+                snapshot = debug_snapshot(solution, int(row))
+                size = sum(
+                    len(name.encode("utf-8", errors="replace"))
+                    + (
+                        value.nbytes
+                        if isinstance(value, np.ndarray)
+                        else len(value.encode("utf-8", errors="replace"))
+                        if isinstance(value, str)
+                        else 16
+                    )
+                    for name, value in snapshot.items()
+                )
+                if size > DEBUG_BYTES:
+                    raise CourseError("Market debug data exceeds 16 KiB for one decision.")
+                debug = snapshot
+            except Exception as exc:
+                error = str(exc)[:280] or type(exc).__name__
+        frames.append(
+            MarketFrame(
+                step,
+                event,
+                values,
+                account.equity(quote),
+                *after,
+                account.fees,
+                fills,
+                debug,
+                error,
+            )
+        )
+
+    if len(prices) != 1:
+        raise CourseError("Record one market episode at a time.")
+    play(solution, prices, frame=capture, warmup=warmup)
+    return frames
+
+
+def record(connection, path, device, prices, diagnostics):
     if os.name == "posix":
         os.setsid()
     try:
-        from coursekit.labs.synthetic_trading import play
         from coursekit.training import load_solution
 
-        frames = []
-
-        def capture(step, _, quote, signals, account, event):
-            frames.append(
-                (
-                    step,
-                    event,
-                    None if signals is None else signals.tolist(),
-                    account.equity(quote),
-                    account.currency,
-                    account.units,
-                    account.fees,
-                )
-            )
-
-        play(load_solution(path, device=device), prices, frame=capture)
+        frames = record_episode(
+            load_solution(path, device=device), prices, diagnostics=diagnostics
+        )
         connection.send((frames, None))
     except BaseException:
         connection.send((None, traceback.format_exc()))
@@ -36,10 +116,10 @@ def record(connection, path, device, prices):
         connection.close()
 
 
-def run(path, device, prices, cancel):
+def run(path, device, prices, cancel, *, diagnostics=True):
     context = multiprocessing.get_context("spawn")
     receive, send = context.Pipe(duplex=False)
-    process = context.Process(target=record, args=(send, path, device, prices))
+    process = context.Process(target=record, args=(send, path, device, prices, diagnostics))
     try:
         process.start()
         send.close()

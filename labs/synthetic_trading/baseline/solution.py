@@ -19,9 +19,12 @@ class Solution:
         else:
             self.index = (self.index + 1) % (self.window + 1)
             self.history[:, self.index] = np.log(new_prices[:, -1])
-        x = feature(
+        self.features = feature(
             self.history[:, self.index],
             self.history[:, self.index - self.window],
             self.window,
         )
-        return x @ self.weight + self.bias
+        return self.features @ self.weight + self.bias
+
+    def debug(self, index=0):
+        return {"mean_log_return": self.features[index] / 1000}

@@ -1,10 +1,10 @@
 """Small GUI-independent inspection helpers shared by local graphical tools."""
 
 import copy
+import sys
 import time
 
 import numpy as np
-import torch
 
 from coursekit.common import CourseError
 from coursekit.labs.blindjack import benchmark, reward, validate_mask
@@ -22,6 +22,7 @@ def copy_debug(values):
     if not isinstance(values, dict) or len(values) > 64:
         raise CourseError("debug() must return a dictionary with at most 64 entries.")
     copied = {}
+    tensor_type = getattr(sys.modules.get("torch"), "Tensor", ())
     for name, value in values.items():
         if not isinstance(name, str) or not name or len(name) > 128:
             raise CourseError("Debug field names must be nonempty short strings.")
@@ -30,7 +31,7 @@ def copy_debug(values):
                 raise CourseError("Debug text exceeds 4096 characters.")
             copied[name] = value
             continue
-        if isinstance(value, torch.Tensor):
+        if isinstance(value, tensor_type):
             value = value.detach().cpu().numpy()
         value = np.asarray(value)
         limit = 4352 if name == "answer_probabilities" and value.ndim == 1 else 4096
