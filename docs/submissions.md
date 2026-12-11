@@ -54,7 +54,7 @@ Each lab defines its prediction or control method:
 | --- | --- | --- |
 | [Blindjack](../labs/blindjack/README.md) | `select(images)` returns a seven-card Boolean mask. | One instance handles the hand set. |
 | [Line Following](../labs/line_following/README.md) | `act(observation, reset)` returns float32 PyTorch commands of shape `(B, 2)`. | Keep independent memory for each batch row; reset it on `reset`, not on turnaround. |
-| [Synthetic Trading](../labs/synthetic_trading/README.md) | `reset()` and `predict_next(new_prices)` return a floating-point array of shape `(B, 6)`. | Clear episode history at reset. |
+| [Synthetic Trading](../labs/synthetic_trading/README.md) | `predict_next(new_prices)` returns a finite floating-point NumPy array of shape `(B, 6)`. | `reset()` clears episode history before the first prediction. Grading starts a fresh instance per episode. |
 | [Visual Queries](../labs/visual_queries/README.md) | `predict(images, question_tokens, question_mask)` returns CPU int64 answer IDs of shape `(B,)`. | Load the base or current adapted state; each question is independent. |
 
 Save learned weights and other fitted parameters under `artifacts/`. Mutable robot

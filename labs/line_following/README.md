@@ -736,7 +736,7 @@ Install `uv` and obtain the project as described in the
 use its locked Python environment automatically.
 
 ```sh
-./step_0_update_resources
+./step_0_update_resources line_following
 ./step_1_new_solution line_following my-controller --template baseline
 ./step_2_train work/line_following/my-controller
 ./step_3_evaluate work/line_following/my-controller
@@ -748,7 +748,7 @@ relative arguments from their own directory even if invoked from elsewhere.
 For Python examples and your own scripts, set the working directory explicitly
 to the project directory, then use `uv run --locked python your_script.py`.
 
-`step_0_update_resources` prepares data for the available labs. The new-solution
+The first command prepares the robot course collection. The new-solution
 command copies a template and refuses to overwrite an existing variant. Replace
 `baseline` with `starter` to begin from the minimal interface. Edit your copy's
 `train.py`, `solution.py` and `config.toml`, then repeat training and evaluation.
@@ -784,10 +784,10 @@ Package the completed solution and check the resulting ZIP:
 
 ```sh
 ./step_4_pack work/line_following/my-controller
-./step_5_check_submission dist/line_following-my-controller-<hash>.zip
 ```
 
-Replace `<hash>` with the filename printed by packaging. The check evaluates a
+Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
+argument. The check evaluates a
 fresh extraction in your local environment; it catches missing artifacts but does
 not reproduce assessment isolation or resource limits. Submit the ZIP and your
 report through the instructor's designated channel. Packaging does not upload

@@ -17,60 +17,58 @@ submission instructions. Task rules and score definitions live in each lab's sta
 ## Start here
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), clone the
-repository supplied by your instructor, and enter the project directory: the
-directory containing `pyproject.toml`, `uv.lock`, `view_lab` and the numbered
-`step_*` scripts. Locate these files before running the commands below; a lab's
-`labs/<lab>/` directory contains its statement and templates, not the launchers.
-Commands use one shared locked Python environment.
-Line Following's Numba simulator needs no separate C++ compiler. Build tools for
-accelerating its educational PyTorch example are [optional](docs/environment.md#optional-acceleration-of-the-pytorch-mechanics-example).
+repository supplied by your instructor, and open a terminal in the directory
+containing `pyproject.toml`, `uv.lock`, `view_lab` and the numbered `step_*`
+launchers. This is the **project directory** for all the commands below. The
+launchers set up the locked Python environment on first use. On Windows, run
+the matching `.cmd` file, for example `.\step_0_update_resources.cmd synthetic_trading`.
 
-Each `labs/<lab>/` provides `starter`, a minimal API example, and `baseline`, a
-runnable reference. Visual Queries provides a constant-answer starter and a small
-trainable CNN/MLP with independent adaptation. Blindjack's baseline trains an MLP; Line Following's baseline
-is hand tuned and its preparation only saves controller settings. Replace or improve
-it with your own learning procedure. First copy a template into `work/`, then edit,
-train and evaluate that copy. Leave tracked course files unchanged so updates do
-not conflict with your work.
+Read the statement for your assigned lab in the table above. Prepare its data,
+then copy one template. Here is a complete example for the trading lab:
 
 ```sh
-./step_0_update_resources
-
-# Choose the copy for your lab:
-./step_1_new_solution blindjack my-model --template baseline
-./step_1_new_solution line_following my-controller --template baseline
-./step_1_new_solution visual_queries my-answers --template baseline
+./step_0_update_resources synthetic_trading
 ./step_1_new_solution synthetic_trading my-strategy --template baseline
+./step_2_train work/synthetic_trading/my-strategy
+./step_3_evaluate work/synthetic_trading/my-strategy
 ```
 
-Read your lab's statement and inspect `train.py`, `solution.py`, and `config.toml`
-in the working copy. The same command sequence applies to each lab. For the robot:
+For another lab, use its identifier (`blindjack`, `line_following` or
+`visual_queries`) in the first two commands and the working path printed by
+step 1 in the remaining commands. Each lab offers a minimal `starter` and
+a working reference called `baseline`. Blindjack's baseline learns image values
+with an MLP, Visual Queries combines a CNN and an MLP to answer image questions,
+and Synthetic Trading fits a linear market forecast. Line Following supplies a hand-tuned controller whose
+preparation saves its settings. Its Numba simulator runs without a separate C++
+compiler. See the [optional PyTorch example](docs/environment.md#optional-acceleration-of-the-pytorch-mechanics-example).
+
+| Directory | What you will find there |
+| --- | --- |
+| `labs/` | Task statements and original templates supplied with the course. |
+| `data/` | Verified datasets prepared by step 0. |
+| `work/` | Your editable copies. In each variant, edit `train.py`, `solution.py` and `config.toml`. Complete training writes the selected model to `artifacts/` inside the variant. |
+| `runs/` | Training records and public evaluation results for each variant. |
+| `dist/` | ZIPs produced for submission. |
+
+Repeat steps 2 and 3 as you develop your solution. Step 3 evaluates the working
+copy on your lab's public benchmark. In Visual Queries this includes an initial
+base diagnostic and independent adaptations, each scored on its episode queries
+and assigned old controls. When ready, fill in the [AI-use declaration](docs/ai-use.md)
+in your copy and package it. For the example above, run:
 
 ```sh
-./step_2_train work/line_following/my-controller
-./step_3_evaluate work/line_following/my-controller
-./step_4_pack work/line_following/my-controller
-./step_5_check_submission dist/line_following-my-controller-<hash>.zip
+./step_4_pack work/synthetic_trading/my-strategy
 ```
 
-For another lab, substitute its working directory and the ZIP path printed by
-its packaging command. Replace `<hash>` with the actual filename.
-`step_3_evaluate` tests the working directory on the lab's public benchmark;
-`step_5_check_submission` tests the packaged ZIP. Visual Queries evaluation includes
-an initial base diagnostic and all independent adaptation episodes, with scored
-episode queries and old controls after adaptation. Edit and repeat training
-and evaluation as needed. Both commands
-run directly in your Python environment, with ordinary output and tracebacks.
-The ZIP check validates and extracts a fresh copy; it imposes no isolation or
-resource limits. No container tools are needed. See [environment](docs/environment.md)
-for the requirements that apply to instructor grading.
-Submit the resulting ZIP from `dist/` through the instructor's designated channel.
-Do not submit the template in `labs/` or the working directory itself; packaging
-does not upload anything.
-
-On Windows use, for example, `.\step_2_train.cmd work\line_following\my-controller`.
-All paths are relative to the project directory, or absolute. The wrappers use
-their own directory even when called from somewhere else.
+Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
+argument. Copy the path through `.zip`, omitting the size in parentheses. Quote
+paths containing spaces. Step 5 evaluates a fresh extraction,
+so it can catch a missing model file even when the working copy runs.
+Submit that checked ZIP through the instructor's designated channel.
+Training, evaluation and archive checking run in your own Python environment
+with ordinary output and tracebacks. The numbered launchers handle local
+execution without Docker or Podman. Instructor grading applies separate
+[execution limits](docs/environment.md).
 
 ## Inspect data and behaviour
 
@@ -109,6 +107,7 @@ uv run --locked marimo edit work/blindjack/my-model/notebook.py
 It reads saved training results; training is opt-in. For Line Following, use the
 graphical simulator or the [batched Python example](docs/development.md#call-the-same-functions-from-python).
 For Visual Queries, use its [data and prediction inspector](labs/visual_queries/README.md#7-inspecting-examples-and-predictions).
+For Synthetic Trading, see how to [step through decisions and trades](labs/synthetic_trading/README.md#inspect-a-public-episode).
 
 ## Copy a template
 
@@ -131,20 +130,30 @@ Choose the command for the copy you want; an existing directory is never overwri
 
 ```sh
 git pull --ff-only
-./step_0_update_resources
+./step_0_update_resources synthetic_trading
 ```
 
-The resource updater does not pull Git changes. It validates SHA-256 hashes, replaces
-changed resources, and removes obsolete course-managed files. Interrupted updates
-must be rerun before training or evaluation.
-Blindjack, Visual Queries and Synthetic Trading use downloadable data archives, with release locations
-recorded in their `labs/<lab>/resources.toml` manifests. The current course release is
-[ML Labs pilot 8](https://github.com/alepoydes/ml-labs/releases/tag/ml-labs-pilot-8).
-The updater downloads each required ZIP, verifies the archive and every extracted
-file, then removes the downloaded ZIP. Unchanged data are not downloaded again.
-PNG sheets remain directly viewable under each lab's `data/` directory. The smaller robot
-course collection is bundled in `labs/line_following/resources/` and copied to
-`data/line_following/` with the same size and hash checks.
+Use your assigned lab's identifier in the second command. Omit it to prepare
+every lab. `git pull` updates the course code and manifests. The resource
+updater verifies SHA-256 hashes, replaces changed resources and removes
+obsolete course-managed files. If interrupted, rerun it before training.
+
+For Blindjack, Visual Queries and Synthetic Trading, the download URL and the
+expected files are recorded in `labs/<lab>/resources.toml`. This version uses
+the tag `ml-labs-pilot-8` in the [course releases](https://github.com/alepoydes/ml-labs/releases).
+The updater verifies the archive and each extracted file, keeps the dataset and
+discards the downloaded ZIP. It reuses verified data on subsequent runs.
+Blindjack and Visual Queries PNG sheets can be opened directly under `data/`.
+Line Following's course collection is bundled in `labs/line_following/resources/`
+and copied to `data/line_following/` with the same size and hash checks.
+
+If the download is unavailable, obtain the matching ZIP from your instructor.
+Pass it directly to the updater. For example, with `synthetic-trading-data.zip`
+in the project directory, run:
+
+```sh
+./step_0_update_resources synthetic_trading --archive synthetic-trading-data.zip
+```
 
 Keep your variants and models under `work/`, experiments and logs under `runs/`, and
 packaged archives under `dist/`. These directories are ignored by Git and reserved
@@ -152,5 +161,4 @@ for your work. `data/` is managed course storage. Updating a template never chan
 an existing variant. A new-solution command refuses to overwrite it.
 
 See [submission format](docs/submissions.md), [environment](docs/environment.md), and
-[AI use](docs/ai-use.md). If a required resource is unavailable at its configured
-location, ask the instructor for the corresponding course release.
+[AI use](docs/ai-use.md).

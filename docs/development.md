@@ -1,19 +1,18 @@
 # Develop your own solution
 
-The workflow is shared by [Blindjack](../labs/blindjack/README.md),
-[Line Following](../labs/line_following/README.md), and
-[Visual Queries](../labs/visual_queries/README.md), and
-[Easy Money or Death by Overfitting](../labs/synthetic_trading/README.md). Choose `baseline` for a runnable
-reference or `starter` for the smallest API example. Create a working copy for
-your lab from the [project directory](../README.md#start-here):
+Each [lab statement](../README.md) defines a task and two templates. Choose
+`baseline` for a working reference or `starter` for a minimal API example. From
+the [project directory](../README.md#start-here), run the copy command for your lab:
 
-```sh
-./step_1_new_solution blindjack my-model --template baseline
-./step_1_new_solution line_following my-controller --template baseline
-./step_1_new_solution visual_queries my-answers --template baseline
-```
+| Lab | Command |
+| --- | --- |
+| Blindjack | `./step_1_new_solution blindjack my-model --template baseline` |
+| Line Following | `./step_1_new_solution line_following my-controller --template baseline` |
+| Visual Queries | `./step_1_new_solution visual_queries my-answers --template baseline` |
+| Synthetic Trading | `./step_1_new_solution synthetic_trading my-strategy --template baseline` |
 
-Edit the files under `work/<lab>/<variant>/`. Leave the templates in `labs/` unchanged.
+Edit the files under `work/<lab>/<variant>/`. The originals in `labs/` are
+available for comparison and for creating further variants.
 
 | File | What to change |
 | --- | --- |
@@ -27,7 +26,7 @@ Edit the files under `work/<lab>/<variant>/`. Leave the templates in `labs/` unc
 | --- | --- | --- |
 | Blindjack | `select(images)` returns a Boolean mask for seven cards. | A trained MLP; `lib/features.py`, `lib/model.py` and a marimo notebook. |
 | Line Following | `act(observation, reset)` returns batched left/right motor commands. | A hand-tuned line follower; preparation saves `controller.json`. No supplied notebook. |
-| Synthetic Trading | `reset()` and `predict_next(new_prices)` return six trading signals per episode. | Linear regression on recent log returns. |
+| Synthetic Trading | `reset()` clears episode state. Each `predict_next(new_prices)` returns a `(B, 6)` NumPy array, one signal per currency and batch row. | Linear regression on recent log returns. |
 | Visual Queries | `predict(images, question_tokens, question_mask)` returns one answer ID per row. | A trainable CNN/MLP with independent vocabulary adaptation. |
 
 Replace the baseline as needed while keeping the documented `train` and `Solution`
@@ -78,6 +77,10 @@ the numbered evaluation scripts also save the result dictionary under `runs/`.
 Line Following scripts additionally print episode tables and save companion
 `.cases.json` and `.cases.csv` diagnostics, including accepted distance, actual path
 and failure outcome. See the [result-file description](../labs/line_following/README.md#development-and-submission-workflow).
+
+For Synthetic Trading, the [single-episode example](../labs/synthetic_trading/README.md#train-evaluate-and-submit)
+loads a trained strategy, streams one validation episode through the broker and
+reads the final cash balance and fees.
 
 For one Blindjack decision:
 
@@ -172,14 +175,13 @@ Create a new variant to retain a separate experiment. When ready, run
 
 ## Graphical inspection and manual play
 
-Run `./view_lab <lab>` with `blindjack`, `line_following` or `visual_queries`
-(Windows: `view_lab.cmd`).
-The launcher installs the locked optional Qt and ModernGL dependencies. Select a
-working solution directory; the viewer uses its existing artifacts. It never trains
-implicitly. Blindjack calls the model in a computation thread. Line Following runs
-the model and shared physics in a cancellable local process; this is ordinary local
-execution, not an instructor sandbox. Original tracebacks remain available. Qt owns
-the main thread.
+Run `./view_lab` (on Windows, `.\view_lab.cmd`) followed by the lab
+identifier (`blindjack`, `line_following`, `visual_queries` or `synthetic_trading`).
+The launcher installs the locked optional Qt and ModernGL dependencies. You can
+browse public data before training. To inspect your own model, select a prepared
+working copy. Blindjack runs model calls in a computation thread. Line Following
+runs the controller and physics in a cancellable local process. Original
+tracebacks are available in the local environment.
 Use the native window buttons or the **Window** menu to minimize, maximize or close.
 F11 enters fullscreen and Escape restores the preceding state. The desktop decides
 which title-bar buttons to show. Student windows remember their size and window mode
@@ -297,6 +299,15 @@ another model run. The inspector itself uses existing artifacts. See the lab's
 for CUDA commands, filters, probability displays and recording paths. The offline
 `data/visual_queries/index.html` provides a separate data-browsing option.
 
+### Synthetic Trading
+
+Choose **Load prices** to preview a validation episode. With a trained strategy
+selected, **Record episode** computes its decisions and fees. Use the frame arrows
+for successive quotes and broker events, or **‹ Trade** and **Trade ›** for
+executed transactions. This viewer keeps the replay in the open window. See the
+[market inspection guide](../labs/synthetic_trading/README.md#inspect-a-public-episode)
+for model diagnostics and playback details.
+
 ### Diagnostics and recordings
 
 An optional `debug(index=0)` method may return a dictionary of text, finite scalars,
@@ -345,7 +356,7 @@ your estimates and actions, as the baseline does. Controllers without this base
 remain valid. Explicit instructor diagnostic runs collect the same debug fields
 inside the isolated worker; ordinary grading does not call `debug()`.
 
-All three graphical tools save compressed NPZ recordings with available diagnostics.
+Blindjack, Line Following and Visual Queries save compressed NPZ recordings with available diagnostics.
 Opening a recording executes no solution code. Blindjack recordings refer to the
 verified public resource set and reuse its PNG sheets. Robot recordings include
 course geometry, physical parameters, poses, observations, actions and diagnostics;
@@ -361,5 +372,5 @@ recordings, or create new recordings with the current environment. Course archiv
 remain in spline format version 2.
 
 For ensembles, reusable components, separate learning histories and explicit devices,
-see [API 2](api-v2.md). Blindjack and Line Following templates use API 1;
-Visual Queries uses [API 3](api-v3.md).
+see [API 2](api-v2.md). Blindjack and Line Following templates use API 1.
+Synthetic Trading uses API 2 and Visual Queries uses [API 3](api-v3.md).

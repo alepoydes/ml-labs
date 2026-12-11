@@ -1,139 +1,226 @@
 # Easy Money or Death by Overfitting
 
-Train a model to trade six synthetic currencies from historical prices. In column
-order they are **Compute, Attention, Will, Credit, Time, and Sleep**. All prices
-are quoted in cash, displayed as **Patience** in the episode viewer. At each step your model produces
-six signals, one per currency. The sign gives the direction of a trade and
-the magnitude gives its priority. You can, for example, train the model to
-predict next-step log returns and use those predictions as signals.
+Train a strategy that trades six synthetic currencies. At each decision your
+model sees the prices observed so far and returns one signed signal per currency.
+A supplied broker uses the strongest signal to buy, sell short, or hold cash.
+Your goal is to maximize the **mean final cash balance on unseen episodes**.
+You can use the next-step log return as a training target or train signals more
+directly for the trading objective.
+
+You supply the training procedure, the fitted model and the code that updates
+its signals as prices arrive. The course supplies the historical data, broker,
+evaluation and episode viewer. Submit one checked ZIP containing your code,
+configuration and trained parameters.
 
 ## Trading rules
 
-An episode starts with one unit of cash and all six prices equal to one. The
-first decision uses the initial prices and 400 subsequent quotes. The broker
-executes each decision at the latest observed prices, then reveals the next
-quote. There are 1,200 decisions, at quote indices 400 through 1599. Quote
-1600 settles the account and closes any remaining position.
+An **episode** is one sequence of 1,601 quotes. A quote lists the prices of
+**Compute, Attention, Will, Credit, Time, and Sleep**, in that order. The unit
+of price is **Patience**, the name for cash in the viewer. Each episode starts
+with one unit of cash, no holdings and all six prices equal to one.
 
-- If all signal magnitudes are at most `0.00050`, the target is cash. Otherwise
-  the broker chooses the currency with the largest magnitude. Ties go to the
-  lowest index. A positive signal opens a long position. A negative signal
-  opens a short position, whose value to the account falls as the price rises.
-- The broker holds at most one position. On entry it puts the account's
-  equity after fees into that position. Equity is cash plus the marked value
-  of the signed holdings. Repeating the same currency and direction keeps the
-  number of units unchanged.
-- Each purchase and sale incurs a fee of **0.035%** of its nominal value.
-  Switching currencies or reversing direction pays for both legs. Holding
-  costs zero. Final and forced closures pay the usual fee.
-- If the absolute marked value of the position exceeds 1.25 times positive
-  equity, the broker closes it immediately. On the next decision it still
-  supplies the observation and validates the signal, but keeps the account
-  in cash. If equity becomes nonpositive, the episode ends at zero.
+| Quote index | What happens |
+| --- | --- |
+| 0–400 | The model receives all 401 quotes together and makes its first decision. The broker executes it at quote 400. |
+| 401–1599 | At each index the model receives one new quote. It makes a decision at those prices before the next quote is revealed. |
+| 1600 | The broker values the account and closes any remaining position. The model makes no decision here. |
 
-For example, opening a long position at price 1 from one unit of cash leaves
-`1 / 1.00035` units of the currency. The difference pays the opening fee.
-Selling those units at price 1 leaves `0.99965 / 1.00035` units of cash,
-approximately 0.999300.
+There are 1,200 decisions in a full episode. Only prices reach the model.
+The broker handles position sizing, commissions and settlement.
+
+- **Choosing a position.** If every signal has magnitude at most `0.00050`,
+  the broker holds cash, closing any open position. Otherwise it chooses the
+  largest absolute signal, breaking ties by the column order above. A positive
+  signal selects a long position, which gains when the price rises. A negative
+  one selects a short position, which gains when the price falls.
+- **Holding or switching.** The broker holds at most one currency. On entry the
+  position's nominal value equals the account equity after trading fees. Equity
+  is cash plus the signed quantity held times its current price. Repeating the
+  same currency and direction keeps the existing quantity, even if the signal
+  magnitude changes.
+- **Fees.** Every purchase or sale costs **0.035%** of its nominal value.
+  Switching currencies or reversing direction pays a fee on each leg. Holding
+  costs zero. For example, going long at price 1 buys `1 / 1.00035` units with
+  the initial cash. Closing again at price 1 leaves `0.99965 / 1.00035`, about
+  0.999300 units of cash. This is how frequent trades can lose money even on a
+  flat market.
+- **Forced closure.** At each new quote, if the absolute value of the holding
+  exceeds 1.25 times positive equity, the broker closes it and charges the
+  usual fee. It requests and validates a signal at the next decision but keeps
+  the account in cash for that decision. An episode whose equity reaches zero
+  or less ends in bankruptcy with a final balance of zero.
 
 ## Scoring
 
-The same fixed broker and independent episodes apply to every submission in a
-check. Each episode has a fresh account and starts from the submitted model
-state. Let `R` be the arithmetic mean of the final cash balances. Include
-bankrupt episodes as zero. The score is zero for `R <= 1` and
-`100 * min(1, log(R) / log(8))` otherwise. A mean of 2 gives 33⅓ points,
-a mean of 4 gives 66⅔, and a mean of 8 or more gives 100. Staying in cash
-leaves `R = 1`. Forecast error and trading statistics can help diagnose a
-strategy. Final cash determines the score.
+Every strategy faces the same benchmark episodes in a given assessment. Let
+`R` be the arithmetic mean of their final cash balances, counting bankruptcies
+as zero. The score is zero for `R <= 1`. For `R > 1` it is
+`100 * min(1, log(R) / log(8))`. The broker averages the balances **before**
+applying the logarithm. A strategy that always holds cash scores zero. Mean
+balances of 2, 4 and 8 give 33⅓, 66⅔ and 100 points respectively.
 
-A prediction with the wrong shape, an unsupported dtype or a nonfinite value
-ends the check and awards zero points for the submission. The broker converts
-each valid signal to float64 before comparing it with the trading threshold.
-This preserves the value represented by the model's output dtype.
+Public validation uses the same broker and scoring rule as assessment. The
+instructor evaluates the submitted weights on separate, unseen episodes. One
+invalid signal array during assessment ends the check with zero points for the
+submission. The accepted shapes and types are specified below.
 
-## Data
+## Prepare a working copy
 
-The prepared directory `data/synthetic_trading/` contains `train.npz` and
-`validation.npz`. Each archive has one array named `prices`, of shape
-`(episodes, 1601, 6)`. All axes are zero-based. The values are positive,
-finite IEEE 64-bit floats, and `prices[:, 0, :]` is one. The two files hold
-disjoint complete episodes. `dataset.json` records the revision and episode
-counts. `prices.png` shows a public validation episode and
-`pairwise-returns.png` shows examples of simultaneous log returns.
-
-Use training episodes to fit a model and validation episodes to evaluate
-that model and choose settings. A one-step target paired with the features at
-index `t` is `log(prices[:, t+1] / prices[:, t])`. During evaluation your model
-receives inputs in quote order.
-
-```python
-from pathlib import Path
-
-import numpy as np
-from coursekit.labs.synthetic_trading import load_prices
-
-directory = Path("data/synthetic_trading")
-prices = load_prices(directory, "train")
-with np.load(directory / "train.npz", allow_pickle=False) as archive:
-    assert np.array_equal(prices[0], archive["prices"][0])
-first_history = prices[0, :401]
-first_target = np.log(prices[0, 401] / prices[0, 400])
-print(first_history.shape, first_target.shape)  # (401, 6) (6,)
-```
-
-## Implement a solution
-
-Use [API 2](../../docs/api-v2.md) for training, saved parameters and device
-selection. In `train.py`, implement
-`train(data_dir, output_dir, config, seed, *, device, inputs, stage, report)`
-and write the parameters required for inference to `output_dir`. The usual
-`Solution(artifact_dir, config, seed, *, device)` constructor loads them.
-
-| Method | Contract |
-| --- | --- |
-| `reset()` | Clear episode memory before the first prediction. |
-| `predict_next(new_prices)` | Accept a NumPy float64 array. The first call gets `(B, 401, 6)`; every later call gets `(B, 1, 6)`. Return a finite real NumPy floating-point array `(B, 6)` with 16-, 32- or 64-bit elements. |
-
-The instructor uses `B = 1` and starts a fresh instance per episode. If
-you run synchronous local batches, keep state independently for each row.
-A row that has ended holds its last visible price and its later signals are
-ignored. Keep features or history you need in the instance. You may use a
-recurrent network, a temporal convolution, linear regression, or another
-model trained on the supplied data.
-
-The default CPU assessment runs up to two independent episodes concurrently.
-Each worker has 2 GiB of memory, up to 60 seconds to initialize, and 1 second
-per `reset` or `predict_next` call. Initialization and calls share a 90-second
-budget per episode. The whole submission has a 30-minute wall-clock limit.
-
-The `starter` writes and reloads a constant-signal artifact and stays in cash.
-The `baseline` learns a linear map from the most recent 20 log returns per
-currency, averaged over time, to the next returns. Its NumPy fit uses the
-standard API on a CPU. Use it as an example of training and streaming.
-
-## Train, evaluate and submit
-
-Run from the directory containing `pyproject.toml`, `uv.lock`, and the
-numbered launchers. In the instructor checkout this is `public/`. In the
-student repository it is the repository root.
+Install uv and open a terminal in the directory containing `pyproject.toml`,
+`uv.lock` and the numbered `step_*` launchers. All paths below start there.
+On Windows use the matching `.cmd` launchers, for example
+`.\step_0_update_resources.cmd synthetic_trading`. See the [project setup](../../README.md#start-here).
 
 ```sh
 ./step_0_update_resources synthetic_trading
 ./step_1_new_solution synthetic_trading my-strategy --template baseline
-./step_2_train work/synthetic_trading/my-strategy
-./step_3_evaluate work/synthetic_trading/my-strategy
-./step_4_pack work/synthetic_trading/my-strategy
-./step_5_check_submission dist/synthetic_trading-my-strategy-<hash>.zip
 ```
 
-On Windows use the corresponding `.\step_*.cmd` launchers. Replace
-`<hash>` with the actual filename printed by packaging. If the instructor
-provides the release archive directly, supply it as `--archive PATH` to
-the resource-update command. The updater verifies it against the course
-manifest. Evaluation produces aggregate JSON and per-episode JSON and CSV
-under `runs/synthetic_trading/my-strategy/`. Submit the ZIP containing the
-trained artifacts and learning code.
+The first command prepares and verifies the price data. If the instructor
+supplied `synthetic-trading-data.zip` directly, add `--archive` followed by
+its path to that command, as in the [local archive example](../../README.md#course-updates-and-ownership).
+The second command creates `work/synthetic_trading/my-strategy/`. Run it once
+per variant. Choose
+`--template starter` for a minimal example that saves six zeros, reloads them
+and stays in cash. The baseline demonstrates learning and streaming prediction.
+
+## Data
+
+`data/synthetic_trading/` contains two compressed NumPy archives with disjoint
+complete episodes. Each has one array, `prices[episode, quote, currency]`, with
+zero-based indices and finite, positive `float64` values.
+
+| File | Shape | Use |
+| --- | --- | --- |
+| `train.npz` | `(2048, 1601, 6)` | Fit the strategy. |
+| `validation.npz` | `(256, 1601, 6)` | Compare fitted strategies on whole episodes. |
+
+`dataset.json` records the revision and split sizes. Open `prices.png` to see
+one validation price history or `pairwise-returns.png` to see how simultaneous
+log returns are distributed. Both files are in the same data directory.
+
+To inspect the first training decision, start `uv run --locked python` in the
+project directory. Here the training target is the **next** six log returns.
+The last price in the model input is quote 400. Quote 401 can supply a label
+for training and becomes an input only at the following decision.
+
+```python
+from pathlib import Path
+import numpy as np
+from coursekit.labs.synthetic_trading import load_prices
+
+data = Path("data/synthetic_trading")
+prices = load_prices(data, "train")
+history = prices[0, :401]
+target = np.log(prices[0, 401] / prices[0, 400])
+print(history.shape, target.shape)  # (401, 6) (6,)
+```
+
+Alternatively, read the same archive with NumPy alone:
+
+```python
+import numpy as np
+
+with np.load("data/synthetic_trading/train.npz", allow_pickle=False) as archive:
+    prices = archive["prices"]
+print(prices.shape)  # (2048, 1601, 6)
+```
+
+The course loader also validates the schema and initial prices. Keep examples
+from different episodes separate when building windows or splitting training data.
+
+## Implement a solution
+
+Edit your copy in `work/synthetic_trading/my-strategy/`. These files connect
+offline training to the streaming evaluator:
+
+| File | Your responsibility |
+| --- | --- |
+| `config.toml` | Set hyperparameters used by training and prediction. |
+| `train.py` | Implement `train(data_dir, output_dir, config, seed, *, device, inputs, stage, report)`. Fit on training data and save everything needed for prediction to `output_dir`. After a successful complete run, the runner installs these files in the working copy's `artifacts/`. |
+| `solution.py` | Implement `Solution(artifact_dir, config, seed, *, device)`. Load the fitted parameters from `artifact_dir` and implement the two methods below. |
+| `lib/` | Put optional shared helpers here, for example a feature calculation used in both training and prediction. |
+| `submission.toml` | Keep the lab and API version from the template and complete the [AI-use declaration](../../docs/ai-use.md). |
+
+The constructor loads the trained model once per instance. The runner then
+calls the following methods in order. `B` is the number of episodes advancing
+together.
+
+| Call | Input | Result |
+| --- | --- | --- |
+| `reset()` | No arguments. Clear any price history and other episode-specific state. | No return value is needed. |
+| First `predict_next(new_prices)` | NumPy `float64`, shape `(B, 401, 6)`, including the quote used for this decision. | A NumPy array of signals with shape `(B, 6)`. |
+| Each later `predict_next(new_prices)` | NumPy `float64`, shape `(B, 1, 6)`. Keep any earlier observations you need on the instance. | The same output shape, including when `B = 1`. |
+
+Every output element must be finite and the array dtype must be `float16`,
+`float32` or `float64`. The broker converts the represented values to
+`float64` before applying the threshold. Official assessment starts a fresh
+instance for each episode, with `B = 1`. Local evaluation calls `reset()` on
+the same instance between episodes. If you experiment with larger batches,
+keep each row's memory separate. An ended row retains its last visible quote
+and its later signals are ignored.
+
+The baseline fits a linear regression from **six features to six next-step
+log returns**. Each input feature is the recent mean log return of one currency,
+scaled by 1,000. The default window is 20 returns. Training and prediction use the same feature
+calculation. Training writes the fitted coefficients to `model.npz`, and the
+streaming strategy reloads them and retains only the recent prices it needs.
+See the [feature calculation](baseline/lib/features.py), [fit](baseline/train.py)
+and [prediction](baseline/solution.py). You can change the features, target
+or model, including using a recurrent or temporal convolutional network.
+
+Synthetic Trading uses [API 2](../../docs/api-v2.md). The default CPU assessment
+can run two independent workers concurrently. Each has 2 GiB of memory, up to
+60 seconds for initialization and 1 second per reset or prediction. Initialization
+and calls together have a budget of 90 seconds per episode. The wall-clock limit
+for the whole submission is 30 minutes.
+
+## Train, evaluate and submit
+
+Run the supplied baseline once to see the result that your changes will be
+compared with. Then edit, retrain and evaluate your own strategy.
+
+```sh
+./step_2_train work/synthetic_trading/my-strategy
+./step_3_evaluate work/synthetic_trading/my-strategy
+```
+
+Read `runs/synthetic_trading/my-strategy/evaluate.json` for
+`mean_final_equity` and `score`. As a reference, the supplied baseline with its
+default settings on the 256 public `market-1` validation episodes produced
+**1.8100 mean final cash and 28.53 points**. Open `evaluate.cases.csv` in the same
+directory to see which validation episodes gained or lost money. Each row
+reports the one-based episode number, status, decisions taken, final cash,
+fees, turnover (total nominal value traded) and forced closures.
+`evaluate.cases.json` also records whether the run completed. The next
+evaluation replaces these files, so copy the results you want to compare.
+
+For a quick check on **one episode** after training, use the same broker from
+Python. `prices[:1]` below retains the batch dimension.
+
+```python
+from pathlib import Path
+from coursekit.labs.synthetic_trading import load_prices, play
+from coursekit.training import load_solution
+
+prices = load_prices(Path("data/synthetic_trading"), "validation")
+strategy = load_solution(Path("work/synthetic_trading/my-strategy"))
+episode = play(strategy, prices[:1])[0]
+print(episode["status"], episode["final_equity"], episode["fees"])
+```
+
+When ready, package the exact code, configuration and artifacts from a
+completed training run:
+
+```sh
+./step_4_pack work/synthetic_trading/my-strategy
+```
+
+Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
+argument. Quote the path if it contains spaces. The check extracts that ZIP,
+evaluates it on public validation and writes the corresponding `check.json`
+and `check.cases.*` files. Submit **that checked ZIP** from `dist/` through
+the channel specified by your instructor. See the [submission format](../../docs/submissions.md).
 
 ## Inspect a public episode
 
@@ -141,23 +228,25 @@ trained artifacts and learning code.
 ./view_lab synthetic_trading --solution work/synthetic_trading/my-strategy
 ```
 
-Choose a validation episode and select **Load prices** to see its price
-series. Select **Record episode** to run a trained strategy once. The arrows
-beside **Play recording** step through every frame. **Previous trade** and
-**Next trade** jump between trades executed by the broker. A switch or reversal
-has one frame with both trades and their individual fees. Liquidation and final
-settlement appear on the equity plot. At each frame you can inspect prices,
-signals, position, equity and fees paid. Seeking uses the recorded run.
-The caption above the plot identifies the displayed episode, strategy and
-model version. It stays with the recording when you select another solution
-or a new run fails.
+Select **Load prices** to preview the first validation episode, even before
+training. You can then change **Validation episode** to the number you want
+and select **Load prices** again to plot it. With a trained working copy selected, choose
+**Record episode** to run the strategy and inspect its decisions.
 
-Open **Model diagnostics** to inspect fields exported by the optional
-`debug(index=0)` method on your solution. The viewer calls it after each
-prediction and captures the fields for that decision. Return short text,
-finite scalars, or small numeric vectors or matrices. Keep the payload within
-16 KiB per decision and keep the method free of changes to model state. A text
-field named `comment` also appears below the playback controls.
+The arrows beside **Play recording** step one frame at a time. **‹ Trade** and
+**Trade ›** jump to transactions. At the selected frame you can read the quote,
+all six signals when a prediction was made, the position, account equity and
+fees. A switch or reversal shows both legs and their fees in one frame. The
+equity plot marks forced closures and settlement. The caption identifies the
+episode, strategy and version that produced the displayed run. You can replay
+it in this window without rerunning the strategy.
+
+Open **Model diagnostics** to inspect fields your solution exports through
+`debug(index=0)`. **Capture debug() on the next run** enables collection after
+each prediction. Return short text, finite scalars or small numeric vectors or
+matrices, up to 16 KiB per decision. Keep this method free of changes to model
+state. A text field named `comment` also appears below the playback controls.
+For example, the baseline keeps its scaled features in `self.features`:
 
 ```python
 def debug(self, index=0):
@@ -167,7 +256,4 @@ def debug(self, index=0):
     }
 ```
 
-In this example, `self.features` is the scaled input vector retained by the
-linear baseline in `predict_next`. **Capture debug() on the next run** controls
-collection in the viewer. Routine evaluation uses the signals returned by
-`predict_next`.
+Ordinary evaluation only calls `reset` and `predict_next` on the loaded strategy.

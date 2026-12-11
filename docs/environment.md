@@ -38,12 +38,13 @@ ZIPs are limited to 256 MiB compressed,
 512 MiB expanded, and 4096 files. These grading limits do not constrain your local
 training or analysis.
 
-| Limit or lifecycle | Blindjack | Line Following |
-| --- | --- | --- |
-| Acting method | `select(images)` | `act(observation, reset)` |
-| Request wall time | 5 seconds per hand | 1 second per control request |
-| Total controller wall time | 300 seconds for the hand set | 300 seconds per episode |
-| Controller lifetime | One instance for the hand set | A fresh process per assessed episode; memory persists through both legs |
+| Lab | Acting request | Time per request | Total time and instance lifetime |
+| --- | --- | --- | --- |
+| Blindjack | `select(images)` | 5 seconds | 300 seconds for one instance to handle the hand set. |
+| Line Following | `act(observation, reset)` | 1 second | 300 seconds per episode. One process handles both legs. |
+| Synthetic Trading | `reset()` or `predict_next(new_prices)` | 1 second | 90 seconds per episode including initialization. Each episode starts a fresh instance. The whole submission has 30 minutes. |
+
+Visual Queries has a separate [learning and prediction profile](#visual-queries-learning-and-prediction).
 
 The robot's total controller budget includes initialization and request wall time.
 Host simulation and compilation do not use that budget. This is separate from the

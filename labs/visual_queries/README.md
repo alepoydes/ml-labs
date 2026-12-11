@@ -185,7 +185,7 @@ Run commands from the **project directory**: the directory containing
 The lab directory `labs/visual_queries/` contains this statement and templates.
 
 ```sh
-./step_0_update_resources
+./step_0_update_resources visual_queries
 ```
 
 Resources are prepared under `data/visual_queries/`. The updater verifies the
@@ -367,22 +367,22 @@ working copy of the starter, prepare its artifacts, evaluate it and package it:
 ./step_2_train work/visual_queries/my_model
 ./step_3_evaluate work/visual_queries/my_model
 ./step_4_pack work/visual_queries/my_model
-./step_5_check_submission dist/<archive-name-printed-by-step-4>.zip
 ```
 
-Use the actual ZIP path printed by step 4; its name includes the submission
-identity. To start from the trainable baseline, create it with
+Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
+argument. Submit that checked ZIP. To start from the trainable baseline, create it with
 `./step_1_new_solution visual_queries --template baseline`, then use
 `work/visual_queries/baseline` in the remaining commands. Its
 [description](baseline/README.md) explains the architecture and training settings.
 
 The numbered scripts select CPU PyTorch. For CUDA, select both the dependency
-profile and the model device on every command:
+profile and the model device on every command. In the last command, replace
+`dist/YOUR-ARCHIVE.zip` with the actual ZIP path printed by step 4.
 
 ```sh
 uv run --locked --no-group cpu --extra cuda python -m coursekit.cli train work/visual_queries/my_model --device cuda:0
 uv run --locked --no-group cpu --extra cuda python -m coursekit.cli evaluate work/visual_queries/my_model --device cuda:0
-uv run --locked --no-group cpu --extra cuda python -m coursekit.cli check dist/<archive-name-printed-by-step-4>.zip --device cuda:0
+uv run --locked --no-group cpu --extra cuda python -m coursekit.cli check "dist/YOUR-ARCHIVE.zip" --device cuda:0
 ```
 
 Passing `--device cuda:0` to a numbered script alone does not select CUDA
@@ -474,7 +474,7 @@ vector or a matrix heatmap. See the [diagnostic contract](../../docs/api-v3.md#p
 
 ### Offline data browser
 
-After `./step_0_update_resources`, open `data/visual_queries/index.html` to browse
+After `./step_0_update_resources visual_queries`, open `data/visual_queries/index.html` to browse
 canonical PNG images, questions and answers, with support/query navigation.
 It works without a model or internet access
 after resource preparation. Each example shows its PNG path and one-based sheet

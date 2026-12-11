@@ -31,36 +31,30 @@ Before running a template, copy it into `work/`. Keep the tracked course files,
 including the templates in `labs/`, unchanged to avoid conflicts with course
 updates. Your ignored working copies are independent of those templates.
 
-From the [project directory](../../README.md#start-here), choose a template and
-optionally name the copy:
+From the [project directory](../../README.md#start-here), prepare the
+Blindjack data and create a named working copy of the trainable baseline:
 
 ```sh
-./step_1_new_solution blindjack
-# labs/blindjack/starter -> work/blindjack/starter
-
-./step_1_new_solution blindjack --template baseline
-# labs/blindjack/baseline -> work/blindjack/baseline
-
+./step_0_update_resources blindjack
 ./step_1_new_solution blindjack my-model --template baseline
-# labs/blindjack/baseline -> work/blindjack/my-model
 ```
 
-Without an explicit name, the copy keeps the template's name. Without `--template`,
-the source is `starter`. Existing working directories are never overwritten.
+This creates `work/blindjack/my-model/`. Omit `--template baseline` to copy
+the minimal starter. Omit the variant name to keep the template's name. Each
+new copy needs its own directory.
 
-For a working copy named `my-model`:
+Train the recognizer, evaluate the working copy on public validation hands and
+package that copy:
 
 ```sh
 ./step_2_train work/blindjack/my-model
 ./step_3_evaluate work/blindjack/my-model
 ./step_4_pack work/blindjack/my-model
-./step_5_check_submission dist/blindjack-my-model-<hash>.zip
 ```
 
-`step_3_evaluate` tests the working copy on public validation data.
-`step_4_pack` prints the archive filename; use it in `step_5_check_submission` to
-test a fresh extraction in your Python environment. Submit that ZIP through the
-instructor's designated channel.
+Run `./step_5_check_submission` with the ZIP path printed by step 4 as its
+argument. This tests a fresh extraction in your Python environment. Submit
+the checked ZIP through the instructor's designated channel.
 
 ## Interface
 
@@ -91,7 +85,7 @@ explicitly. Assessment runs without external services.
 
 ## Data
 
-Prepare the dataset with `./step_0_update_resources` from the project directory.
+Prepare the dataset with `./step_0_update_resources blindjack` from the project directory.
 The [resource instructions](../../README.md#course-updates-and-ownership) link to
 the pilot release and explain how updates are verified.
 

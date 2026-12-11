@@ -1,12 +1,15 @@
 # Training several components and selecting a device
 
-Blindjack and Line Following accept API v1 and v2.
+Synthetic Trading uses API 2 for training and loading a fitted strategy. Its
+[streaming interface](../labs/synthetic_trading/README.md#implement-a-solution)
+defines the prices supplied to each call and the signals to return.
+Blindjack and Line Following accept API 1 or 2.
 [Visual Queries](../labs/visual_queries/README.md) uses [API 3 numeric data](api-v3.md)
 with adaptation in every evaluation. The Blindjack and Line Following starters and
 baselines use API 1. Choose API 2 for these labs when you need
 explicit devices, separately trained components, reusable snapshots or independent
 learning histories. Each lab's statement defines its observations, acting method
-and score for both versions.
+and score.
 
 Run the commands below from the directory containing `pyproject.toml`,
 `step_2_train`, `labs/` and `examples/`.
@@ -26,8 +29,8 @@ supports_adapt = true # Only when train.py implements adapt.
 letters, digits, underscores and hyphens, start with a letter, and have at most
 64 characters. Without this table only `all` is available. `supports_adapt` is an
 optional Boolean (default false) declaring that `train.py` implements `adapt`.
-It enables fine-tuning of a separate copy. Blindjack and Line Following evaluation
-uses the saved model directly; adaptation is a separate development operation.
+It enables fine-tuning of a separate copy. Blindjack, Line Following and Synthetic Trading evaluate the submitted fitted
+model directly. An explicit fine-tuning run creates a separate copy.
 
 ```python
 def train(

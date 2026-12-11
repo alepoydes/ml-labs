@@ -18,7 +18,8 @@ uv run --locked marimo edit work/blindjack/my-model/notebook.py
 ```
 
 On Windows the first command is `.\step_1_new_solution.cmd ...`; the marimo command
-is the same. Prepare resources with `step_0_update_resources` before running cells.
+is the same. Prepare the notebook's data with `./step_0_update_resources blindjack`
+before running cells.
 Existing working copies are not updated automatically: create a new baseline copy
 to get this example and transfer your changes as needed.
 
