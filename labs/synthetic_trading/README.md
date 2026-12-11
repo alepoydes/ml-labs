@@ -47,6 +47,11 @@ a mean of 4 gives 66⅔, and a mean of 8 or more gives 100. Staying in cash
 leaves `R = 1`. Forecast error and trading statistics can help diagnose a
 strategy. Final cash determines the score.
 
+A prediction with the wrong shape, an unsupported dtype or a nonfinite value
+ends the check and awards zero points for the submission. The broker converts
+each valid signal to float64 before comparing it with the trading threshold.
+This preserves the value represented by the model's output dtype.
+
 ## Data
 
 The prepared directory `data/synthetic_trading/` contains `train.npz` and
@@ -97,6 +102,11 @@ ignored. Keep features or history you need in the instance. You may use a
 recurrent network, a temporal convolution, linear regression, or another
 model trained on the supplied data.
 
+The default CPU assessment runs up to two independent episodes concurrently.
+Each worker has 2 GiB of memory, up to 60 seconds to initialize, and 1 second
+per `reset` or `predict_next` call. Initialization and calls share a 90-second
+budget per episode. The whole submission has a 30-minute wall-clock limit.
+
 The `starter` writes and reloads a constant-signal artifact and stays in cash.
 The `baseline` learns a linear map from the most recent 20 log returns per
 currency, averaged over time, to the next returns. Its NumPy fit uses the
@@ -138,6 +148,9 @@ beside **Play recording** step through every frame. **Previous trade** and
 has one frame with both trades and their individual fees. Liquidation and final
 settlement appear on the equity plot. At each frame you can inspect prices,
 signals, position, equity and fees paid. Seeking uses the recorded run.
+The caption above the plot identifies the displayed episode, strategy and
+model version. It stays with the recording when you select another solution
+or a new run fails.
 
 Open **Model diagnostics** to inspect fields exported by the optional
 `debug(index=0)` method on your solution. The viewer calls it after each

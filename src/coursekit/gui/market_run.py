@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from coursekit.common import CourseError
-from coursekit.inspection import debug_snapshot
+from coursekit.inspection import debug_snapshot, load_identified_solution
 from coursekit.labs.synthetic_trading import FEE, WARMUP, play
 
 CURRENCY_NAMES = ("Compute", "Attention", "Will", "Credit", "Time", "Sleep")
@@ -104,12 +104,9 @@ def record(connection, path, device, prices, diagnostics):
     if os.name == "posix":
         os.setsid()
     try:
-        from coursekit.training import load_solution
-
-        frames = record_episode(
-            load_solution(path, device=device), prices, diagnostics=diagnostics
-        )
-        connection.send((frames, None))
+        model, identity = load_identified_solution(path, device=device)
+        frames = record_episode(model, prices, diagnostics=diagnostics)
+        connection.send(((frames, identity), None))
     except BaseException:
         connection.send((None, traceback.format_exc()))
     finally:
@@ -125,10 +122,10 @@ def run(path, device, prices, cancel, *, diagnostics=True):
         send.close()
         while not cancel.is_set():
             if receive.poll(0.05):
-                frames, error = receive.recv()
+                recording, error = receive.recv()
                 if error:
                     raise RuntimeError(error)
-                return frames
+                return recording
         return None
     finally:
         send.close()

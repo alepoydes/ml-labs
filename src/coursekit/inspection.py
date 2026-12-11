@@ -10,6 +10,17 @@ from coursekit.common import CourseError
 from coursekit.labs.blindjack import benchmark, reward, validate_mask
 
 
+def load_identified_solution(path, *, device="cpu"):
+    """Capture the version shown beside a recorded run while loading its model."""
+    from coursekit.training import controller_identity, load_solution
+
+    identity = controller_identity(path)
+    instance = load_solution(path, device=device)
+    if controller_identity(path) != identity:
+        raise CourseError("Controller files changed while loading; restart the run.")
+    return instance, identity
+
+
 def debug_snapshot(solution, index=0):
     """Copy optional diagnostics; never retain mutable policy arrays or graphs."""
     if not hasattr(solution, "debug"):

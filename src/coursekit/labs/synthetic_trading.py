@@ -46,8 +46,8 @@ def validate_signal(value, batch):
         or not np.isfinite(value).all()
     ):
         raise InvalidSignal(f"Return a finite floating-point array of shape ({batch}, 6).")
-    # Convert only the chosen target's sign later. Large finite signals need no rescaling.
-    return value
+    # Compare the represented signal to the broker's float64 threshold on every path.
+    return np.asarray(value, dtype=np.float64)
 
 
 def load_prices(data: Path, split: str = "validation"):

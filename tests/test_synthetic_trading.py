@@ -12,11 +12,13 @@ from coursekit.common import digest
 from coursekit.labs.synthetic_trading import (
     CURRENCIES,
     FEE,
+    SIGNAL_THRESHOLD,
     STEPS,
     WARMUP,
     Account,
     aggregate,
     play,
+    validate_signal,
 )
 from coursekit.training import load_solution
 
@@ -25,6 +27,23 @@ PROJECT = Path(__file__).resolve().parents[1]
 
 def signal(value):
     return np.array([value, 0, 0, 0, 0, 0], dtype=float)
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_trade_at_representable_values_around_threshold(dtype):
+    threshold = dtype(SIGNAL_THRESHOLD)
+    for magnitude in (
+        np.nextafter(threshold, dtype(0)),
+        threshold,
+        np.nextafter(threshold, dtype(1)),
+    ):
+        prediction = signal(magnitude)[None].astype(dtype)
+        local = Account()
+        local.trade(np.ones(6), validate_signal(prediction, 1)[0])
+        transported = Account()
+        transported.trade(np.ones(6), np.array(prediction.tolist())[0])
+        assert local == transported
+        assert (local.currency == 0) == (float(magnitude) > SIGNAL_THRESHOLD)
 
 
 def test_short_margin_reversal_and_settlement():

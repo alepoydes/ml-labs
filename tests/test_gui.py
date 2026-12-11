@@ -1739,6 +1739,22 @@ class Solution:
         page.run_button.click()
         wait_for(app, lambda: page.job is None)
         assert page.trades and all(not row.debug for row in page.frames)
+        caption = page.recording_label.text()
+        assert "validation episode 1" in caption and "strategy" in caption
+        assert page.recording_label.toolTip() == str(solution)
+        frames = page.frames
+        page.chooser.path.setText(str(tmp_path / "missing"))
+        page.run_button.click()
+        wait_for(app, lambda: page.job is None)
+        assert "missing" in page.message.text()
+        assert page.frames is frames and page.recording_label.text() == caption
+        page.preview.click()
+        wait_for(app, lambda: page.job is None)
+        assert (
+            not page.frames
+            and page.recording_label.text() == "Price preview · validation episode 1"
+        )
+        assert not page.recording_label.toolTip()
     finally:
         if page.job is not None:
             page.stop()

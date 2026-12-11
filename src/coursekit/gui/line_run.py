@@ -23,9 +23,8 @@ class _StopRun(Exception):
 def _simulate(connection, path, cases, options):
     import torch
 
-    from coursekit.inspection import debug_snapshot
+    from coursekit.inspection import debug_snapshot, load_identified_solution
     from coursekit.labs.line_following_env import Environment, validate_action
-    from coursekit.training import controller_identity, load_solution
 
     current_phase = None
     pending = []
@@ -47,12 +46,7 @@ def _simulate(connection, path, cases, options):
     try:
         if path is not None:
             phase("Loading solution")
-            identity = controller_identity(path)
-            solution = load_solution(path)
-            if controller_identity(path) != identity:
-                raise RuntimeError(
-                    "Controller files changed while loading; restart the run."
-                )
+            solution, identity = load_identified_solution(path)
             connection.send(("controller", identity))
         phase("Preparing physics")
         env = Environment(cases, **options)

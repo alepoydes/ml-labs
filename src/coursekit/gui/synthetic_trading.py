@@ -120,6 +120,12 @@ class MarketPage(QWidget):
         debug_panel.hide()
         self.show_debug.toggled.connect(debug_panel.setVisible)
 
+        self.recording_label = QLabel()
+        self.recording_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.recording_label.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed
+        )
+        self.recording_label.hide()
         self.message = Notice()
         layout = QVBoxLayout(self)
         layout.addWidget(
@@ -129,6 +135,7 @@ class MarketPage(QWidget):
             )
         )
         layout.addLayout(controls)
+        layout.addWidget(self.recording_label)
         layout.addWidget(charts, 1)
         layout.addLayout(playback_row)
         layout.addLayout(quotes)
@@ -169,16 +176,15 @@ class MarketPage(QWidget):
             if self.cancel.is_set():
                 return None
             selected = prices[episode : episode + 1]
-            frames = (
-                []
-                if solution is None
-                else record_run(
+            frames, identity = [], None
+            if solution is not None:
+                recording = record_run(
                     solution, device, selected, self.cancel, diagnostics=diagnostics
                 )
-            )
-            return (
-                (len(prices), selected[0], frames, episode) if frames is not None else None
-            )
+                if recording is None:
+                    return None
+                frames, identity = recording
+            return len(prices), selected[0], frames, episode, identity
 
         self.job = Job(run, self)
         self.job.finished.connect(self.finished)
@@ -201,7 +207,7 @@ class MarketPage(QWidget):
             self.message.setText(job.error)
             return
         try:
-            count, prices, frames, episode = job.value
+            count, prices, frames, episode, identity = job.value
             self.episode.setMaximum(count)
             self.prices, self.frames = prices, frames
             self.trades = [index for index, frame in enumerate(frames) if frame.fills]
@@ -249,7 +255,14 @@ class MarketPage(QWidget):
             self.equity_cursor = self.equity_plot.axvline(0, color="black", linewidth=1)
             self.playback.slider.setValue(0)
             self.playback.set_frames(len(frames) or len(prices), 0.10)
-            self.message.setText(f"Validation episode {episode + 1}")
+            self.recording_label.setText(
+                f"Recording · validation episode {episode + 1} · {identity['name']} · {identity['version'][:12]}"
+                if identity
+                else f"Price preview · validation episode {episode + 1}"
+            )
+            self.recording_label.setToolTip(identity["path"] if identity else "")
+            self.recording_label.show()
+            self.message.setText("")
             self.render()
         except Exception as exc:
             self.message.setText(str(exc))
