@@ -2,7 +2,8 @@
 
 The same project supports [Blindjack](../labs/blindjack/README.md),
 [Line Following](../labs/line_following/README.md), and
-[Visual Queries](../labs/visual_queries/README.md). The numbered commands, working
+[Visual Queries](../labs/visual_queries/README.md) and
+[Easy Money or Death by Overfitting](../labs/synthetic_trading/README.md). The numbered commands, working
 directories, submission format and AI-use policy are shared. Observations, actions,
 training methods and scores are defined by each lab's statement.
 
@@ -12,6 +13,7 @@ training methods and scores are defined by each lab's statement.
 | Write, train and debug a solution | [Development](development.md) |
 | Inspect data or controller behaviour | [Graphical tools](development.md#graphical-inspection-and-manual-play) |
 | Understand image questions, adaptation and scoring | [Visual Queries statement](../labs/visual_queries/README.md) |
+| Learn the market rules, data format and prediction interface | [Synthetic Trading statement](../labs/synthetic_trading/README.md) |
 | Read question tables, PNG sheets and vocabulary files | [Visual Queries data format](../labs/visual_queries/DATA.md) |
 | Explore visual and language modelling approaches | [Visual Queries hints](../labs/visual_queries/HINTS.md) |
 | Implement numeric learning and prediction diagnostics | [Visual Queries API](api-v3.md) |

@@ -2,7 +2,7 @@ schema_version = 1
 revision = "visual-queries-pilot-6"
 
 [archive]
-url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-7/visual-queries-data.zip"
+url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-8/visual-queries-data.zip"
 sha256 = "e83ca387ab47a8648b442d1a10cbb8936f34f81bb05d041d028525010281d5e4"
 size = 33516412
 

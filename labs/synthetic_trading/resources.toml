@@ -1,0 +1,32 @@
+schema_version = 1
+revision = "market-1"
+
+[archive]
+url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-8/synthetic-trading-data.zip"
+sha256 = "621f7e38d827b410813a11dee6d2b54d69c5e1bc916ba0d897beb430c3d465ee"
+size = 165265747
+
+[[files]]
+path = "dataset.json"
+sha256 = "5e0468c1959c33a0bec77a30d6a699e8d27f875e449db8432800b17b3b7475af"
+size = 71
+
+[[files]]
+path = "pairwise-returns.png"
+sha256 = "3c9017e8a1fe48b16ca79b39a2a695676820f6f709aec8c46268968cab9f1203"
+size = 416900
+
+[[files]]
+path = "prices.png"
+sha256 = "7427dfeb0230bcac208f3cac4d765b58003370fc103e61e03bbe558e5962a913"
+size = 174912
+
+[[files]]
+path = "train.npz"
+sha256 = "cf2607518a9722f8049a8a7fff42f2d194693fbfef4d182ba56b5ee9f79ef2ec"
+size = 146375287
+
+[[files]]
+path = "validation.npz"
+sha256 = "6116e9d44ec42f238a893621d67d72dc3833e6fc6a15abd25423130db13c6215"
+size = 18298052

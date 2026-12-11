@@ -1,7 +1,7 @@
 # Machine learning course
 
 This course develops machine-learning methods through complete working solutions.
-Three labs are available, with [two further topics](docs/planned-labs.md) planned.
+Four labs are available, with [a further topic](docs/planned-labs.md) planned.
 Choose the lab assigned by your instructor:
 
 | Lab | Task and API | Inspect before training |
@@ -9,6 +9,7 @@ Choose the lab assigned by your instructor:
 | [Blindjack](labs/blindjack/README.md) | Learn image values and select cards with `select(images)`. | Open `data/blindjack/index.html` after resource preparation, or run `./view_lab blindjack`. |
 | [Line Following](labs/line_following/README.md) | Train an adaptive robot controller with `act(observation, reset)`. | Run `./view_lab line_following`; choose **Course** in the top row, then **Top view** and **Fit track**. No trained solution is needed to preview courses. |
 | [Visual Queries](labs/visual_queries/README.md) | Learn one-token answers to image questions and adapt to unknown tokens with `predict(images, tokens, mask)`. | Open `data/visual_queries/index.html` after resource preparation, or run `./view_lab visual_queries`. |
+| [Easy Money or Death by Overfitting](labs/synthetic_trading/README.md) | Learn causal trading signals for six currencies with `predict_next(new_prices)`. | Run `./view_lab synthetic_trading` and load a validation episode. |
 
 The [student guide](docs/README.md) links the common development, environment and
 submission instructions. Task rules and score definitions live in each lab's statement.
@@ -39,10 +40,11 @@ not conflict with your work.
 ./step_1_new_solution blindjack my-model --template baseline
 ./step_1_new_solution line_following my-controller --template baseline
 ./step_1_new_solution visual_queries my-answers --template baseline
+./step_1_new_solution synthetic_trading my-strategy --template baseline
 ```
 
 Read your lab's statement and inspect `train.py`, `solution.py`, and `config.toml`
-in the working copy. The same command sequence applies to all three labs. For the robot:
+in the working copy. The same command sequence applies to each lab. For the robot:
 
 ```sh
 ./step_2_train work/line_following/my-controller
@@ -76,6 +78,7 @@ their own directory even when called from somewhere else.
 ./view_lab blindjack
 ./view_lab line_following --solution work/line_following/my-controller
 ./view_lab visual_queries
+./view_lab synthetic_trading
 ```
 
 Blindjack provides manual play, solution inspection and human/model comparison.
@@ -92,7 +95,8 @@ visible during a run; **Restart** and course changes do not ask to save recordin
 Visual Queries displays image/question pairs, expected answers, batched model
 predictions and optional answer distributions. Its offline
 `data/visual_queries/index.html` also provides support/query browsing.
-All three graphical tools save and open recordings with diagnostics. The launcher installs the
+The market viewer shows public prices and plays recorded trades. The other viewers
+can save and reopen recordings with diagnostics. The launcher installs the
 optional Qt and ModernGL dependencies. See
 [graphical inspection](docs/development.md#graphical-inspection-and-manual-play).
 
@@ -133,9 +137,9 @@ git pull --ff-only
 The resource updater does not pull Git changes. It validates SHA-256 hashes, replaces
 changed resources, and removes obsolete course-managed files. Interrupted updates
 must be rerun before training or evaluation.
-Blindjack and Visual Queries use downloadable data archives, with release locations
+Blindjack, Visual Queries and Synthetic Trading use downloadable data archives, with release locations
 recorded in their `labs/<lab>/resources.toml` manifests. The current course release is
-[ML Labs pilot 7](https://github.com/alepoydes/ml-labs/releases/tag/ml-labs-pilot-7).
+[ML Labs pilot 8](https://github.com/alepoydes/ml-labs/releases/tag/ml-labs-pilot-8).
 The updater downloads each required ZIP, verifies the archive and every extracted
 file, then removes the downloaded ZIP. Unchanged data are not downloaded again.
 PNG sheets remain directly viewable under each lab's `data/` directory. The smaller robot

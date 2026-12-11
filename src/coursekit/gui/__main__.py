@@ -93,7 +93,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Inspect a solution or play a public lab.")
     parser.add_argument(
         "lab",
-        choices=["blindjack", "line_following", "visual_queries"],
+        choices=["blindjack", "line_following", "visual_queries", "synthetic_trading"],
         nargs="?",
         default="blindjack",
     )
@@ -120,6 +120,10 @@ def main(argv=None):
         from coursekit.gui.line_following import LineFollowingPage
 
         page = LineFollowingPage(args.project)
+    elif args.lab == "synthetic_trading":
+        from coursekit.gui.synthetic_trading import MarketPage
+
+        page = MarketPage(args.project, args.device)
     else:
         from coursekit.gui.visual_queries import VisualQueriesPage
 

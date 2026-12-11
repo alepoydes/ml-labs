@@ -2,7 +2,8 @@
 
 The workflow is shared by [Blindjack](../labs/blindjack/README.md),
 [Line Following](../labs/line_following/README.md), and
-[Visual Queries](../labs/visual_queries/README.md). Choose `baseline` for a runnable
+[Visual Queries](../labs/visual_queries/README.md), and
+[Easy Money or Death by Overfitting](../labs/synthetic_trading/README.md). Choose `baseline` for a runnable
 reference or `starter` for the smallest API example. Create a working copy for
 your lab from the [project directory](../README.md#start-here):
 
@@ -26,6 +27,7 @@ Edit the files under `work/<lab>/<variant>/`. Leave the templates in `labs/` unc
 | --- | --- | --- |
 | Blindjack | `select(images)` returns a Boolean mask for seven cards. | A trained MLP; `lib/features.py`, `lib/model.py` and a marimo notebook. |
 | Line Following | `act(observation, reset)` returns batched left/right motor commands. | A hand-tuned line follower; preparation saves `controller.json`. No supplied notebook. |
+| Synthetic Trading | `reset()` and `predict_next(new_prices)` return six trading signals per episode. | Linear regression on recent log returns. |
 | Visual Queries | `predict(images, question_tokens, question_mask)` returns one answer ID per row. | A trainable CNN/MLP with independent vocabulary adaptation. |
 
 Replace the baseline as needed while keeping the documented `train` and `Solution`

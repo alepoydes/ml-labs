@@ -24,9 +24,9 @@ Datasets, environments, caches, logs, and unrelated variants are excluded. Do no
 standalone NPY files; image resources use PNG and other numeric arrays compressed NPZ.
 
 `submission.toml` declares `schema_version = 1`, the lab name (`blindjack`,
-`line_following` or `visual_queries`), an API version, a variant name and
+`line_following`, `visual_queries` or `synthetic_trading`), an API version, a variant name and
 [AI usage](ai-use.md). Blindjack and Line Following accept API 1 or 2;
-Visual Queries requires API 3 and `training.supports_adapt = true`.
+Synthetic Trading uses API 2. Visual Queries requires API 3 and `training.supports_adapt = true`.
 Its archive contains the base models in `artifacts/` and the code implementing
 adaptation. Public episode-specific models remain under `runs/`; the instructor
 creates fresh adaptations from the submitted base for the assessment episodes.
@@ -54,6 +54,7 @@ Each lab defines its prediction or control method:
 | --- | --- | --- |
 | [Blindjack](../labs/blindjack/README.md) | `select(images)` returns a seven-card Boolean mask. | One instance handles the hand set. |
 | [Line Following](../labs/line_following/README.md) | `act(observation, reset)` returns float32 PyTorch commands of shape `(B, 2)`. | Keep independent memory for each batch row; reset it on `reset`, not on turnaround. |
+| [Synthetic Trading](../labs/synthetic_trading/README.md) | `reset()` and `predict_next(new_prices)` return a floating-point array of shape `(B, 6)`. | Clear episode history at reset. |
 | [Visual Queries](../labs/visual_queries/README.md) | `predict(images, question_tokens, question_mask)` returns CPU int64 answer IDs of shape `(B,)`. | Load the base or current adapted state; each question is independent. |
 
 Save learned weights and other fitted parameters under `artifacts/`. Mutable robot

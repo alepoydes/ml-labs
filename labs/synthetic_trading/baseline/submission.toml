@@ -1,0 +1,9 @@
+schema_version = 1
+lab = "synthetic_trading"
+api_version = 2
+variant = "template"
+
+[ai_usage]
+access_tier = "none_or_free"
+tools = []
+notes = ""

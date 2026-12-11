@@ -7,7 +7,7 @@ from pathlib import Path
 from filelock import FileLock, Timeout
 
 from coursekit import resources, submissions, training
-from coursekit.common import CourseError, read_toml, write_json
+from coursekit.common import CourseError, digest, read_toml, write_json
 from coursekit.labs import get_lab
 
 
@@ -16,7 +16,13 @@ def main():
         description="Course solution workflow (paths relative to this project)."
     )
     commands = parser.add_subparsers(dest="step", required=True)
-    commands.add_parser("update")
+    update = commands.add_parser("update")
+    update.add_argument("lab", nargs="?")
+    update.add_argument(
+        "--archive",
+        type=Path,
+        help="Read a lab archive from disk and verify it against the published manifest.",
+    )
     new = commands.add_parser("new", help="Copy a lab template into work/.")
     new.add_argument("lab")
     new.add_argument(
@@ -53,8 +59,33 @@ def main():
     root = Path.cwd()
     try:
         if args.step == "update":
-            for path in sorted((root / "labs").glob("*/resources.toml")):
-                resources.sync(root / "data" / path.parent.name, resources.manifest(path))
+            paths = sorted((root / "labs").glob("*/resources.toml"))
+            if args.lab is not None:
+                from coursekit.labs import require_lab
+
+                require_lab(args.lab)
+                paths = [root / "labs" / args.lab / "resources.toml"]
+            if args.archive is not None and args.lab is None:
+                raise CourseError("Specify a lab when providing an archive.")
+            for path in paths:
+                data = root / "data" / path.parent.name
+                spec = resources.manifest(path)
+                if args.archive is not None:
+                    if "archive" not in spec:
+                        raise CourseError("This lab does not use a resource archive.")
+                    archive = args.archive.resolve()
+                    entry = spec["archive"]
+                    if (
+                        not archive.is_file()
+                        or archive.stat().st_size != entry["size"]
+                        or digest(archive) != entry["sha256"]
+                    ):
+                        raise CourseError(
+                            "The supplied archive does not match the manifest."
+                        )
+                    local = spec | {"archive": entry | {"url": archive.as_uri()}}
+                    resources.sync(data, local)
+                resources.sync(data, spec)
             return
         if args.step == "new":
             print(training.new_solution(root, args.lab, args.template, args.variant))
@@ -109,8 +140,9 @@ def main():
             cases = []
             case_path = run_dir / f"{args.step}.cases.json"
             csv_path = case_path.with_suffix(".csv")
-            robot = info["lab"] == "line_following"
-            if robot:
+            lab_name = info["lab"]
+            episode_lab = lab_name in {"line_following", "synthetic_trading"}
+            if episode_lab:
                 case_path.unlink(missing_ok=True)
                 csv_path.unlink(missing_ok=True)
 
@@ -137,29 +169,37 @@ def main():
                             solution, args.seed, device=args.device
                         )
                         result = lab.evaluate(
-                            instance, data, **({"progress": record_case} if robot else {})
+                            instance,
+                            data,
+                            **({"progress": record_case} if episode_lab else {}),
                         )
                     complete = True
                 except BaseException as exc:
                     failure = {"type": type(exc).__name__, "message": str(exc)}
                     raise
                 finally:
-                    if robot:
-                        from coursekit.labs.line_following_results import (
-                            EPISODE_COLUMNS,
-                            text_table,
-                        )
+                    if episode_lab:
+                        if lab_name == "line_following":
+                            from coursekit.labs.line_following_results import (
+                                EPISODE_COLUMNS,
+                                text_table,
+                            )
+
+                            fields = [*EPISODE_COLUMNS, "reference_time", "outward_time"]
+                            print(text_table(cases))
+                        else:
+                            from coursekit.labs.synthetic_trading import EPISODE_COLUMNS
+
+                            fields = EPISODE_COLUMNS
 
                         write_json(
                             case_path,
                             {"complete": complete, "cases": cases, "error": failure},
                         )
                         with csv_path.open("w", encoding="utf-8", newline="") as stream:
-                            fields = [*EPISODE_COLUMNS, "reference_time", "outward_time"]
                             writer = csv.DictWriter(stream, fieldnames=fields)
                             writer.writeheader()
                             writer.writerows(cases)
-                        print(text_table(cases))
                         print(f"Episode diagnostics: {case_path}\nCSV: {csv_path}")
                         if not complete:
                             print(
