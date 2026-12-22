@@ -9,6 +9,7 @@ the command to prepare that assignment's data and the steps for submitting your 
 | [Line Following](labs/line_following/README.md) | Train an adaptive robot controller with `act(observation, reset)`. | Run `./view_lab line_following`; choose **Course** in the top row, then **Top view** and **Fit track**. No trained solution is needed to preview courses. |
 | [Visual Queries](labs/visual_queries/README.md) | Learn one-token answers to image questions and adapt to unknown tokens with `predict(images, tokens, mask)`. | Open `data/visual_queries/index.html` after resource preparation, or run `./view_lab visual_queries`. |
 | [Easy Money or Death by Overfitting](labs/synthetic_trading/README.md) | Learn causal trading signals for six currencies with `predict_next(new_prices)`. | Run `./view_lab synthetic_trading` and load a validation episode. |
+| [The Oracle of Neura](labs/neura/README.md) | Generate new scrolls with `generate(periods, seeds)`. | Open `data/neura/archive.jsonl` in a UTF-8 editor. |
 
 The [student guide](docs/README.md) links the common development, environment and
 submission instructions. Task rules and score definitions live in each lab's statement.
@@ -49,7 +50,7 @@ compiler. See the [optional PyTorch example](docs/environment.md#optional-accele
 | `dist/` | ZIPs produced for submission. |
 
 Repeat steps 2 and 3 as you develop your solution. Step 3 evaluates the working
-copy on your lab's public benchmark. In Visual Queries this includes an initial
+copy on your lab's public benchmark. For Neura it checks format and reproducibility. Only the instructor assigns a score. In Visual Queries this includes an initial
 base diagnostic and independent adaptations, each scored on its episode queries
 and assigned old controls. When ready, fill in the [AI-use declaration](docs/ai-use.md)
 in your copy and package it. For the example above, run:
@@ -70,7 +71,8 @@ execution without Docker or Podman. Instructor grading applies separate
 
 ## Inspect data and behaviour
 
-Use the viewer command in the table for your assignment. To open a particular
+For Neura, read the archive and generated samples directly in a text editor.
+For the other labs use the viewer command in the table. To open a particular
 working copy, pass its directory with `--solution`. For the trading example:
 
 ```sh
@@ -137,9 +139,9 @@ course code and manifests. The resource
 updater verifies SHA-256 hashes, replaces changed resources and removes
 obsolete course-managed files. If interrupted, rerun it before training.
 
-For Blindjack, Visual Queries and Synthetic Trading, the download URL and the
+For Blindjack, Visual Queries, Synthetic Trading and Neura, the download URL and the
 expected files are recorded in `labs/<lab>/resources.toml`. This version uses
-the tag `ml-labs-pilot-8` in the [course releases](https://github.com/alepoydes/ml-labs/releases).
+the tag `ml-labs-pilot-9` in the [course releases](https://github.com/alepoydes/ml-labs/releases).
 The updater verifies the archive and each extracted file, keeps the dataset and
 discards the downloaded ZIP. It reuses verified data on subsequent runs.
 Blindjack and Visual Queries PNG sheets can be opened directly under `data/`.

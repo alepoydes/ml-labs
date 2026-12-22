@@ -10,6 +10,7 @@ task, the code you supply and how your result is scored.
 | [Line Following](../labs/line_following/README.md) | Control a simulated robot on an outward and return journey. |
 | [Visual Queries](../labs/visual_queries/README.md) | Answer image questions and adapt the model to new vocabulary and constructions. |
 | [Easy Money or Death by Overfitting](../labs/synthetic_trading/README.md) | Learn a trading strategy that updates six signals from each new quote. |
+| [The Oracle of Neura](../labs/neura/README.md) | Train a generator to write previously unseen scrolls. |
 
 | Task | Read or open |
 | --- | --- |
@@ -26,4 +27,4 @@ task, the code you supply and how your result is scored.
 | Understand local execution and grading limits | [Environment](environment.md) |
 | Package and submit one variant | [Submission format](submissions.md) |
 | Declare assistance | [AI use](ai-use.md) |
-| See the remaining course topics | [Planned labs](planned-labs.md) |
+| Review the course assignments | [Laboratories](planned-labs.md) |

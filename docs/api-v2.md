@@ -1,5 +1,6 @@
 # Training several components and selecting a device
 
+[The Oracle of Neura](../labs/neura/README.md) uses API 2 to train and load a generator.
 Synthetic Trading uses API 2 for training and loading a fitted strategy. Its
 [streaming interface](../labs/synthetic_trading/README.md#implement-a-solution)
 defines the prices supplied to each call and the signals to return.
@@ -29,7 +30,7 @@ supports_adapt = true # Only when train.py implements adapt.
 letters, digits, underscores and hyphens, start with a letter, and have at most
 64 characters. Without this table only `all` is available. `supports_adapt` is an
 optional Boolean (default false) declaring that `train.py` implements `adapt`.
-It enables fine-tuning of a separate copy. Blindjack, Line Following and Synthetic Trading evaluate the submitted fitted
+It enables fine-tuning of a separate copy. Blindjack, Line Following, Neura and Synthetic Trading evaluate the submitted fitted
 model directly. An explicit fine-tuning run creates a separate copy.
 
 ```python

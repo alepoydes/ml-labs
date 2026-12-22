@@ -171,6 +171,8 @@ def inspect(archive: Path) -> dict:
             if declared != {k: v for k, v in hashes.items() if k != "package.json"}:
                 raise CourseError("Package file hashes do not match.")
             info = metadata(small["submission.toml"])
+            if info["lab"] == "neura" and "lib/README.md" not in hashes:
+                raise CourseError("Include a short Neura method note in lib/README.md.")
             tomllib.loads(small["config.toml"].decode())
             if json.loads(small["artifacts/provenance.json"]).get("status") != "complete":
                 raise CourseError("Training provenance is incomplete.")

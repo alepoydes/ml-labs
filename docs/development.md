@@ -10,6 +10,7 @@ the [project directory](../README.md#start-here), run the copy command for your 
 | Line Following | `./step_1_new_solution line_following my-controller --template baseline` |
 | Visual Queries | `./step_1_new_solution visual_queries my-answers --template baseline` |
 | Synthetic Trading | `./step_1_new_solution synthetic_trading my-strategy --template baseline` |
+| The Oracle of Neura | `./step_1_new_solution neura my-scrolls --template baseline` |
 
 Edit the files under `work/<lab>/<variant>/`. The originals in `labs/` are
 available for comparison and for creating further variants.
@@ -19,7 +20,7 @@ available for comparison and for creating further variants.
 | `config.toml` | Hyperparameters passed to training and inference. |
 | `train.py` | Implement reproducible learning, save model artifacts and, for Visual Queries, implement episode adaptation. |
 | `solution.py` | Load artifacts in `Solution.__init__`; implement the lab's acting method. |
-| `lib/` (optional) | Helpers shared by training, inference and analysis. |
+| `lib/` | Optional helpers shared by training, inference and analysis. For Neura, include the required [method note](../labs/neura/README.md#submit-your-solution) in `lib/README.md`. |
 | `submission.toml` | Variant metadata and an accurate AI-use declaration. |
 
 | Lab | Acting method | Supplied baseline |
@@ -27,6 +28,7 @@ available for comparison and for creating further variants.
 | Blindjack | `select(images)` returns a Boolean mask for seven cards. | A trained MLP; `lib/features.py`, `lib/model.py` and a marimo notebook. |
 | Line Following | `act(observation, reset)` returns batched left/right motor commands. | A hand-tuned line follower; preparation saves `controller.json`. No supplied notebook. |
 | Synthetic Trading | `reset()` clears episode state. Each `predict_next(new_prices)` returns a `(B, 6)` NumPy array, one signal per currency and batch row. | Linear regression on recent log returns. |
+| The Oracle of Neura | `generate(periods, seeds)` returns one string per request. | A small generative model. |
 | Visual Queries | `predict(images, question_tokens, question_mask)` returns one answer ID per row. | A trainable CNN/MLP with independent vocabulary adaptation. |
 
 Replace the baseline as needed while keeping the documented `train` and `Solution`
@@ -373,4 +375,4 @@ remain in spline format version 2.
 
 For ensembles, reusable components, separate learning histories and explicit devices,
 see [API 2](api-v2.md). Blindjack and Line Following templates use API 1.
-Synthetic Trading uses API 2 and Visual Queries uses [API 3](api-v3.md).
+Neura and Synthetic Trading use API 2. Visual Queries uses [API 3](api-v3.md).

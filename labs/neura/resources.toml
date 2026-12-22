@@ -1,0 +1,17 @@
+schema_version = 1
+revision = "neura-6"
+
+[archive]
+url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-9/neura-data.zip"
+sha256 = "3844847f5f836f756fdf0415ac1e559e78605874480f9bce5712b4828ce2ea3a"
+size = 5553322
+
+[[files]]
+path = "archive.jsonl"
+sha256 = "a9754ac141c4e6971f5a00f43ea93faf420326015dde42f7aa4814103eb8a471"
+size = 26352697
+
+[[files]]
+path = "dataset.json"
+sha256 = "215288f8961ef81a721ea15a720e0bdb34f8d76a65d0522590f158716460b421"
+size = 155

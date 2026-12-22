@@ -3,6 +3,7 @@ from importlib import import_module
 from coursekit.common import CourseError
 
 MODULES = {
+    "neura": "neura",
     "blindjack": "blindjack",
     "line_following": "line_following_task",
     "visual_queries": "visual_queries",
@@ -10,6 +11,7 @@ MODULES = {
 }
 
 API_VERSIONS = {
+    "neura": (2,),
     "blindjack": (1, 2),
     "line_following": (1, 2),
     "visual_queries": (3,),

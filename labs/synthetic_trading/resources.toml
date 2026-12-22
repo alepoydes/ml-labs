@@ -2,7 +2,7 @@ schema_version = 1
 revision = "market-1"
 
 [archive]
-url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-8/synthetic-trading-data.zip"
+url = "https://github.com/alepoydes/ml-labs/releases/download/ml-labs-pilot-9/synthetic-trading-data.zip"
 sha256 = "621f7e38d827b410813a11dee6d2b54d69c5e1bc916ba0d897beb430c3d465ee"
 size = 165265747
 

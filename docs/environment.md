@@ -43,6 +43,7 @@ training or analysis.
 | Blindjack | `select(images)` | 5 seconds | 300 seconds for one instance to handle the hand set. |
 | Line Following | `act(observation, reset)` | 1 second | 300 seconds per episode. One process handles both legs. |
 | Synthetic Trading | `reset()` or `predict_next(new_prices)` | 1 second | 90 seconds per episode including initialization. Each episode starts a fresh instance. The whole submission has 30 minutes. |
+| The Oracle of Neura | `generate(periods, seeds)` | 30 seconds per batch | 900 seconds for the scored requests, including worker initialization and restarts. Reproducibility is checked separately. |
 
 Visual Queries has a separate [learning and prediction profile](#visual-queries-learning-and-prediction).
 

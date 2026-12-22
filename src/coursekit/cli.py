@@ -162,7 +162,7 @@ def main():
                 failure = None
                 try:
                     lab = get_lab(info["lab"])
-                    if info["lab"] == "visual_queries":
+                    if lab_name in {"visual_queries", "neura"}:
                         result = lab.evaluate_solution(
                             solution,
                             data,
